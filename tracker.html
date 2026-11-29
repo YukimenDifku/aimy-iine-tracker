@@ -166,6 +166,13 @@
       .rec-list .d { font-weight: 700; min-width: 8.2em; }
       .rec-list .t { font-weight: 800; font-size: 1.05rem; }
       .rec-list .inc { color: var(--accent-deep); font-weight: 700; font-size: 0.9rem; }
+      .rec-list .parts { color: var(--muted); font-size: 0.85rem; }
+
+      /* bulk entry */
+      .bulk-now { font-size: 1.15rem; font-weight: 800; margin: 0 0 4px; }
+      .bulk-total { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; }
+      .bulk-total b { color: var(--accent-deep); font-size: 1.15rem; }
+      #bulkLikes { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.03em; padding: 10px 12px; }
       .rec-list .ops { margin-left: auto; display: flex; gap: 6px; }
       .mini {
         border: 1.5px solid var(--line); background: var(--surface); border-radius: 9px; cursor: pointer;
@@ -282,6 +289,7 @@
           <li>下の「設定」で、自分のアイミーの名前と目標いいね数を入れる（あとから変えられます）</li>
           <li>アイミーのプロフィールで今の合計いいね数を確認する</li>
           <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。その日のチェキ画像も一緒に付けられます</li>
+          <li>昔からやっていて過去の分を入れたい人は、下の「まとめて入力」を使うと、1日ずつカンマ区切りで一気に入れられます</li>
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
         </ol>
       </section>
@@ -316,6 +324,42 @@
             <span class="msg" id="addMsg" role="status" aria-live="polite"></span>
           </div>
           <p class="foot-note">日付は今日が自動で入ります。同じ日付で記録すると、その日の数字は上書きされます。</p>
+        </form>
+      </section>
+
+      <!-- まとめて入力 -->
+      <section class="card" id="bulkCard">
+        <h2>まとめて入力（過去の分）</h2>
+        <p class="empty-note">昔からアイミーをやっていた人向けです。1日分ずつ、その日に撮ったチェキのいいねを「18,19,20」のようにカンマで区切って入れると、合計（累計）を自動で計算して記録します。日付は自動で次の日に進むので、どんどん打っていけます。</p>
+        <div id="bulkSetup">
+          <div class="form-grid">
+            <label class="f">入力をはじめる日
+              <input type="date" id="bulkStart" />
+            </label>
+            <label class="f" id="bulkBaseWrap">その前日までの合計いいね数
+              <input type="number" id="bulkBase" inputmode="numeric" min="0" step="1" value="0" />
+            </label>
+          </div>
+          <p class="foot-note" id="bulkBaseNote"></p>
+          <div class="form-actions">
+            <button type="button" class="btn sub" id="bulkStartBtn">この日から入力をはじめる</button>
+            <span class="msg" id="bulkSetupMsg" role="status" aria-live="polite"></span>
+          </div>
+          <p class="foot-note">はじめる日よりあとにすでに記録がある日は、その日の分を入れると上書きされます。続けて最後まで入れ直すのがおすすめです。</p>
+        </div>
+        <form id="bulkSession" hidden novalidate>
+          <p class="bulk-now"><span id="bulkCurLabel"></span> の分を入力中</p>
+          <p class="bulk-total">いまの合計： <b class="num" id="bulkRunning">0</b> いいね ／ 入れた日数： <span class="num" id="bulkCount">0</span> 日</p>
+          <label class="f">その日のチェキのいいね（カンマ区切り・1枚ごとに）
+            <input type="text" id="bulkLikes" inputmode="numeric" placeholder="例： 18,19,20" autocomplete="off" />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn" id="bulkAddBtn">記録して次の日へ</button>
+            <button type="button" class="btn ghost" id="bulkSkipBtn">この日は投稿なし（次の日へ）</button>
+            <button type="button" class="btn sub" id="bulkFinishBtn">入力を終える</button>
+          </div>
+          <span class="msg" id="bulkMsg" role="status" aria-live="polite"></span>
+          <p class="foot-note">1枚だけの日は「25」のように1つだけ入れればOKです。途中でやめても、入れた分はそのつど保存されます。1枚ごとの内訳は記録リストに残ります。</p>
         </form>
       </section>
 
@@ -459,6 +503,8 @@
                 .map(function (r) {
                   var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
                   if (isImageData(r.image)) rec.image = r.image;
+                  var ps = cleanParts(r.parts);
+                  if (ps) rec.parts = ps;
                   return rec;
                 });
               state.onboarded = typeof d.onboarded === "boolean" ? d.onboarded : (state.name !== "" || state.records.length > 0);
@@ -483,6 +529,16 @@
         function isDateStr(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); }
         function isImageData(s) {
           return typeof s === "string" && /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
+        }
+        function cleanParts(p) {
+          if (!Array.isArray(p) || !p.length) return null;
+          var out = [];
+          for (var i = 0; i < p.length; i++) {
+            var n = Number(p[i]);
+            if (!isFinite(n) || n < 0) return null;
+            out.push(Math.floor(n));
+          }
+          return out;
         }
         function parseDate(s) {
           var p = s.split("-");
@@ -866,6 +922,7 @@
               (r.image ? '<img class="rec-thumb" data-view="' + r.date + '" src="' + r.image + '" alt="' + mdw(r.date) + 'の画像" loading="lazy" />' : '') +
               '<span class="d">' + mdw(r.date) + '</span>' +
               '<span class="t num">' + num(r.total) + '</span>' + incTxt +
+              (r.parts && r.parts.length ? '<span class="parts num">' + r.parts.join("・") + '（' + r.parts.length + '枚）</span>' : '') +
               '<span class="ops">' +
               '<button type="button" class="mini" data-edit="' + r.date + '">編集</button>' +
               '<button type="button" class="mini del" data-del="' + r.date + '">削除</button>' +
@@ -890,7 +947,7 @@
             document.getElementById("introCard").hidden = true;
           }
         }
-        function renderAll() { renderGuide(); renderStatus(); renderCharts(); renderRecent(); renderList(); }
+        function renderAll() { renderGuide(); renderStatus(); renderCharts(); renderRecent(); renderList(); updateBulkBaseUI(); renderBulkSession(); }
 
         /* ---------- messages ---------- */
         function showMsg(id, text, isErr) {
@@ -1195,6 +1252,8 @@
                   .map(function (r) {
                     var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
                     if (isImageData(r.image)) rec.image = r.image;
+                    var ps = cleanParts(r.parts);
+                    if (ps) rec.parts = ps;
                     return rec;
                   })
               };
@@ -1236,8 +1295,112 @@
           }
         });
 
+        /* ---------- bulk entry (past days, per-cheki) ---------- */
+        var bulk = null; // { date, running, count } while a bulk session is open
+        var bulkStartEl = document.getElementById("bulkStart");
+        var bulkBaseEl = document.getElementById("bulkBase");
+        var bulkLikesEl = document.getElementById("bulkLikes");
+
+        function lastRecordBefore(dateStr) {
+          var found = null;
+          state.records.forEach(function (r) { if (r.date < dateStr) found = r; });
+          return found;
+        }
+        function updateBulkBaseUI() {
+          var wrap = document.getElementById("bulkBaseWrap");
+          var note = document.getElementById("bulkBaseNote");
+          var s = bulkStartEl.value;
+          var baseRec = isDateStr(s) ? lastRecordBefore(s) : null;
+          if (baseRec) {
+            wrap.style.display = "none";
+            note.textContent = "前日までの合計は、" + mdw(baseRec.date) + "の記録（" + num(baseRec.total) + "いいね）を自動で使います。";
+          } else {
+            wrap.style.display = "";
+            note.textContent = "はじめる日より前の記録がないので、前日までの合計を入れてください（なければ0のままでOKです）。";
+          }
+        }
+        function renderBulkSession() {
+          if (!bulk) return;
+          document.getElementById("bulkCurLabel").textContent = mdw(bulk.date);
+          document.getElementById("bulkRunning").textContent = num(bulk.running);
+          document.getElementById("bulkCount").textContent = bulk.count;
+        }
+        function parseParts(str) {
+          var toks = String(str).split(/[,、，\s]+/).filter(function (s) { return s.length > 0; });
+          if (!toks.length) return null;
+          var parts = [];
+          for (var i = 0; i < toks.length; i++) {
+            if (!/^\d+$/.test(toks[i])) return null;
+            parts.push(parseInt(toks[i], 10));
+          }
+          return parts;
+        }
+        document.getElementById("bulkStartBtn").addEventListener("click", function () {
+          var s = bulkStartEl.value;
+          if (!isDateStr(s)) { showMsg("bulkSetupMsg", "入力をはじめる日を選んでください。", true); return; }
+          if (s > todayStr()) { showMsg("bulkSetupMsg", "未来の日付は選べません。", true); return; }
+          var baseRec = lastRecordBefore(s);
+          var base;
+          if (baseRec) {
+            base = baseRec.total;
+          } else {
+            base = bulkBaseEl.value === "" ? NaN : Math.floor(Number(bulkBaseEl.value));
+            if (!isFinite(base) || base < 0) { showMsg("bulkSetupMsg", "前日までの合計いいね数を0以上の数字で入れてください。", true); return; }
+          }
+          bulk = { date: s, running: base, count: 0 };
+          document.getElementById("bulkSetup").hidden = true;
+          document.getElementById("bulkSession").hidden = false;
+          renderBulkSession();
+          bulkLikesEl.focus();
+        });
+        document.getElementById("bulkSession").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          if (!bulk) return;
+          var parts = parseParts(bulkLikesEl.value);
+          if (!parts) { showMsg("bulkMsg", "その日のチェキのいいねを、数字をカンマで区切って入れてください（例： 18,19,20）。", true); return; }
+          var sum = 0;
+          parts.forEach(function (n) { sum += n; });
+          var date = bulk.date;
+          var existing = state.records.filter(function (r) { return r.date === date; })[0];
+          bulk.running += sum;
+          var rec = { date: date, total: bulk.running, parts: parts };
+          if (existing && existing.image) rec.image = existing.image;
+          state.records = state.records.filter(function (r) { return r.date !== date; });
+          state.records.push(rec);
+          sortRecords();
+          var savedOk = save();
+          bulk.count += 1;
+          bulk.date = addDays(date, 1);
+          bulkLikesEl.value = "";
+          renderAll();
+          showMsg("bulkMsg", mdw(date) + "を記録しました（+" + num(sum) + "）。次は" + mdw(bulk.date) + "です。" + (existing ? " ※その日の記録は上書きしました" : ""), !savedOk);
+          if (!savedOk) showMsg("bulkMsg", "ブラウザの保存容量がいっぱいで、保存しきれなかった可能性があります。データを書き出して整理してください。", true);
+          bulkLikesEl.focus();
+        });
+        document.getElementById("bulkSkipBtn").addEventListener("click", function () {
+          if (!bulk) return;
+          var skipped = bulk.date;
+          bulk.date = addDays(bulk.date, 1);
+          renderBulkSession();
+          showMsg("bulkMsg", mdw(skipped) + "は飛ばしました。次は" + mdw(bulk.date) + "です。");
+          bulkLikesEl.focus();
+        });
+        document.getElementById("bulkFinishBtn").addEventListener("click", function () {
+          if (!bulk) return;
+          var c = bulk.count;
+          bulk = null;
+          document.getElementById("bulkSession").hidden = true;
+          document.getElementById("bulkSetup").hidden = false;
+          bulkLikesEl.value = "";
+          renderAll();
+          showMsg("bulkSetupMsg", c > 0 ? c + "日分をまとめて入力しました。グラフと記録リストに反映されています。" : "入力を終えました。");
+        });
+        bulkStartEl.addEventListener("change", updateBulkBaseUI);
+
         /* ---------- init ---------- */
         load();
+        bulkStartEl.max = todayStr();
+        bulkStartEl.value = state.startDate || (state.records.length ? state.records[0].date : todayStr());
         renderSettings();
         renderAll();
       })();

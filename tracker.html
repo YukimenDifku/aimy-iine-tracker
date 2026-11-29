@@ -179,6 +179,51 @@
       .foot-note { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
       .danger-zone { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
       input[type="file"] { max-width: 100%; }
+
+      /* setup guide (first run) */
+      .setup-guide { border: 2px solid var(--accent); }
+      .setup-guide .guide-lead { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; }
+      .guide-steps { display: grid; gap: 12px; }
+      .guide-step { display: flex; gap: 12px; align-items: flex-start; }
+      .guide-num {
+        flex: none; width: 30px; height: 30px; border-radius: 50%;
+        background: var(--accent); color: #fff; font-weight: 800;
+        display: flex; align-items: center; justify-content: center; margin-top: 22px;
+      }
+      .guide-step label.f { flex: 1; }
+      .guide-done-note { color: var(--muted); font-size: 0.88rem; margin: 10px 0 0; }
+
+      /* quick entry (today's record) */
+      .quick-card { border: 2px solid var(--accent-soft); }
+      .quick-card input#inTotal {
+        font-size: 1.9rem; font-weight: 800; text-align: center; padding: 12px;
+        letter-spacing: 0.02em;
+      }
+      .quick-card input#inDate { font-size: 1.05rem; font-weight: 700; text-align: center; }
+      .quick-card .btn#addBtn { width: 100%; font-size: 1.1rem; min-height: 3.4rem; border-radius: 14px; }
+      .img-field { margin-top: 14px; }
+      .img-preview { display: none; align-items: center; gap: 12px; margin-top: 10px; }
+      .img-preview.open { display: flex; }
+      .img-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+      .img-preview .img-note { color: var(--muted); font-size: 0.85rem; }
+
+      /* record thumbnails + lightbox */
+      .rec-thumb {
+        width: 52px; height: 52px; object-fit: cover; border-radius: 10px;
+        border: 1px solid var(--line); cursor: zoom-in; flex: none; background: var(--surface-2);
+      }
+      .lightbox {
+        position: fixed; inset: 0; z-index: 50; background: rgba(20, 8, 14, 0.88);
+        display: none; align-items: center; justify-content: center; padding: 18px;
+      }
+      .lightbox.open { display: flex; }
+      .lightbox figure { margin: 0; max-width: 560px; width: 100%; text-align: center; }
+      .lightbox img { max-width: 100%; max-height: 76vh; border-radius: 14px; object-fit: contain; }
+      .lightbox figcaption { color: #fff; font-weight: 700; margin-top: 10px; }
+      .lightbox .lb-close {
+        margin-top: 12px; border: none; border-radius: 999px; padding: 10px 26px;
+        font-weight: 800; cursor: pointer; background: #fff; color: #33262e; min-height: 2.75rem;
+      }
       @media (max-width: 520px) {
         .form-grid { grid-template-columns: 1fr; }
         .total-big { font-size: 2.2rem; }
@@ -197,44 +242,89 @@
       <h1>アイミー いいねトラッカー <span class="heart">♥</span></h1>
       <p class="lead">アイミーの「合計いいね数」を記録して、目標までの伸びをグラフで見える化する、みんなで使えるトラッカーです。</p>
 
+      <!-- 初回ガイド -->
+      <section class="card setup-guide" id="setupGuide" hidden>
+        <h2>はじめに設定しよう</h2>
+        <p class="guide-lead">最初にこの3つを入れるだけで準備完了です。あとから「設定」でいつでも変えられます。</p>
+        <form id="guideForm" novalidate>
+          <div class="guide-steps">
+            <div class="guide-step">
+              <span class="guide-num">1</span>
+              <label class="f">アイミーの名前
+                <input type="text" id="guideName" placeholder="例： るな" maxlength="30" />
+              </label>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">2</span>
+              <label class="f">目標いいね数
+                <input type="number" id="guideGoal" inputmode="numeric" min="1" step="1" placeholder="例： 10000" />
+              </label>
+            </div>
+            <div class="guide-step">
+              <span class="guide-num">3</span>
+              <label class="f">アイミーを始めた日
+                <input type="date" id="guideStart" />
+              </label>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" style="flex:1;">この設定ではじめる</button>
+          </div>
+          <p class="guide-done-note">始めた日は分からなければ空のままでOKです。設定したら、すぐ下の「今日の記録」から最初の数字を入れてみてください。</p>
+          <span class="msg" id="guideMsg" role="status" aria-live="polite"></span>
+        </form>
+      </section>
+
       <!-- はじめての人向け -->
       <section class="card" id="introCard" hidden>
         <h2>使い方</h2>
         <ol class="howto">
           <li>下の「設定」で、自分のアイミーの名前と目標いいね数を入れる（あとから変えられます）</li>
           <li>アイミーのプロフィールで今の合計いいね数を確認する</li>
-          <li>「記録する」に日付と合計いいね数を入れる。1日1回でOK</li>
+          <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。その日のチェキ画像も一緒に付けられます</li>
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
         </ol>
       </section>
 
-      <!-- いまの状況 -->
-      <section class="card" id="statusCard">
-        <h2>いまの状況</h2>
-        <div id="statusBody">
-          <p class="empty-note">まだ記録がありません。下の「記録する」から最初の記録を入れてみてください。</p>
-        </div>
-      </section>
-
-      <!-- 記録する -->
-      <section class="card">
-        <h2 id="addTitle">記録する</h2>
+      <!-- 記録する（今日の入力） -->
+      <section class="card quick-card" id="recordCard">
+        <h2 id="addTitle">今日の記録</h2>
         <form id="addForm" novalidate>
           <div class="form-grid">
-            <label class="f">日付
-              <input type="date" id="inDate" required />
-            </label>
-            <label class="f">合計いいね数
+            <label class="f full">合計いいね数（アイミーのプロフィールで確認）
               <input type="number" id="inTotal" inputmode="numeric" min="0" step="1" placeholder="例： 1234" required />
             </label>
+            <label class="f full">日付
+              <input type="date" id="inDate" required />
+            </label>
+          </div>
+          <div class="img-field">
+            <label class="f">その日の画像（任意・チェキなど）
+              <input type="file" id="inImage" accept="image/*" />
+            </label>
+            <div class="img-preview" id="imgPreviewWrap">
+              <img id="imgPreview" alt="添付画像のプレビュー" />
+              <div>
+                <button type="button" class="mini del" id="removeImgBtn">画像を外す</button>
+                <p class="img-note">保存時に自動で小さくして、このブラウザの中に一緒に保存されます。</p>
+              </div>
+            </div>
           </div>
           <div class="form-actions">
             <button type="submit" class="btn" id="addBtn">記録する</button>
             <button type="button" class="btn ghost" id="cancelEditBtn" hidden>編集をやめる</button>
             <span class="msg" id="addMsg" role="status" aria-live="polite"></span>
           </div>
-          <p class="foot-note">同じ日付で記録すると、その日の数字は上書きされます。</p>
+          <p class="foot-note">日付は今日が自動で入ります。同じ日付で記録すると、その日の数字は上書きされます。</p>
         </form>
+      </section>
+
+      <!-- いまの状況 -->
+      <section class="card" id="statusCard">
+        <h2>いまの状況</h2>
+        <div id="statusBody">
+          <p class="empty-note">まだ記録がありません。上の「今日の記録」から最初の記録を入れてみてください。</p>
+        </div>
       </section>
 
       <!-- グラフ -->
@@ -318,7 +408,7 @@
       <!-- データ管理 -->
       <section class="card">
         <h2>データの管理</h2>
-        <p class="empty-note">記録はこのブラウザの中にだけ保存されます。別の端末で続きを使いたいときや、万が一に備えて、ときどき書き出しておくのがおすすめです。</p>
+        <p class="empty-note">記録はこのブラウザの中にだけ保存されます（付けた画像も一緒です）。別の端末で続きを使いたいときや、万が一に備えて、ときどき書き出しておくのがおすすめです。書き出しファイルには画像も含まれます。</p>
         <div class="danger-zone">
           <button type="button" class="btn sub" id="exportBtn">データを書き出す（JSON）</button>
           <label class="f" style="font-weight:700;">データを読み込む
@@ -331,13 +421,23 @@
         </div>
       </section>
     </main>
+
+    <!-- 画像ビューア -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="画像を表示" hidden>
+      <figure>
+        <img id="lightboxImg" alt="記録に添付された画像" />
+        <figcaption id="lightboxCap"></figcaption>
+        <br />
+        <button type="button" class="lb-close" id="lightboxClose">閉じる</button>
+      </figure>
+    </div>
     <script>
       (function () {
         "use strict";
         var KEY = "aimy-iine-tracker-minna-v1";
 
         /* ---------- state ---------- */
-        var state = { name: "", goal: 10000, goalDate: "", startDate: "", records: [] };
+        var state = { name: "", goal: 10000, goalDate: "", startDate: "", records: [], onboarded: false };
         var period = "all";       // all | 7 | 30 | 90 | 180 | custom
         var agg = "day";          // day | week | month
         var selKey = null;        // selected bar key
@@ -356,13 +456,19 @@
               state.startDate = typeof d.startDate === "string" ? d.startDate : "";
               state.records = d.records
                 .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
-                .map(function (r) { return { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) }; });
+                .map(function (r) {
+                  var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
+                  if (isImageData(r.image)) rec.image = r.image;
+                  return rec;
+                });
+              state.onboarded = typeof d.onboarded === "boolean" ? d.onboarded : (state.name !== "" || state.records.length > 0);
               sortRecords();
             }
           } catch (e) { /* storage unavailable: run in-memory */ }
         }
         function save() {
-          try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+          try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+          catch (e) { return false; }
         }
         function sortRecords() {
           var seen = {};
@@ -375,6 +481,9 @@
 
         /* ---------- date helpers ---------- */
         function isDateStr(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); }
+        function isImageData(s) {
+          return typeof s === "string" && /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
+        }
         function parseDate(s) {
           var p = s.split("-");
           return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
@@ -607,10 +716,10 @@
         /* ---------- renders ---------- */
         function renderStatus() {
           var body = document.getElementById("statusBody");
-          document.getElementById("introCard").hidden = state.records.length > 0;
+          document.getElementById("introCard").hidden = state.records.length > 0 || !state.onboarded;
           var recs = state.records;
           if (!recs.length) {
-            body.innerHTML = '<p class="empty-note">まだ記録がありません。下の「記録する」から最初の記録を入れてみてください。</p>';
+            body.innerHTML = '<p class="empty-note">まだ記録がありません。上の「今日の記録」から最初の記録を入れてみてください。</p>';
             return;
           }
           var last = recs[recs.length - 1];
@@ -753,7 +862,9 @@
               var d = r.total - recs[i - 1].total;
               incTxt = '<span class="inc num">' + (d >= 0 ? "+" : "") + num(d) + '</span>';
             }
-            html += '<li><span class="d">' + mdw(r.date) + '</span>' +
+            html += '<li>' +
+              (r.image ? '<img class="rec-thumb" data-view="' + r.date + '" src="' + r.image + '" alt="' + mdw(r.date) + 'の画像" loading="lazy" />' : '') +
+              '<span class="d">' + mdw(r.date) + '</span>' +
               '<span class="t num">' + num(r.total) + '</span>' + incTxt +
               '<span class="ops">' +
               '<button type="button" class="mini" data-edit="' + r.date + '">編集</button>' +
@@ -769,7 +880,17 @@
           document.getElementById("setGoalDate").value = state.goalDate;
           document.getElementById("setStartDate").value = state.startDate;
         }
-        function renderAll() { renderStatus(); renderCharts(); renderRecent(); renderList(); }
+        function renderGuide() {
+          var guide = document.getElementById("setupGuide");
+          guide.hidden = !!state.onboarded;
+          if (!state.onboarded) {
+            document.getElementById("guideName").value = state.name || "";
+            if (!document.getElementById("guideGoal").value) document.getElementById("guideGoal").value = state.goal || "";
+            document.getElementById("guideStart").value = state.startDate || "";
+            document.getElementById("introCard").hidden = true;
+          }
+        }
+        function renderAll() { renderGuide(); renderStatus(); renderCharts(); renderRecent(); renderList(); }
 
         /* ---------- messages ---------- */
         function showMsg(id, text, isErr) {
@@ -783,16 +904,73 @@
         var addForm = document.getElementById("addForm");
         var inDate = document.getElementById("inDate");
         var inTotal = document.getElementById("inTotal");
+        var inImage = document.getElementById("inImage");
+        var currentImage = null; // data URL attached to the form, or null
         inDate.value = todayStr();
         inDate.max = todayStr();
 
+        function updateImgPreview() {
+          var wrap = document.getElementById("imgPreviewWrap");
+          if (currentImage) {
+            document.getElementById("imgPreview").src = currentImage;
+            wrap.classList.add("open");
+          } else {
+            document.getElementById("imgPreview").removeAttribute("src");
+            wrap.classList.remove("open");
+          }
+        }
+        function processImageFile(file) {
+          if (!file || file.type.indexOf("image/") !== 0) {
+            showMsg("addMsg", "画像ファイルを選んでください。", true);
+            return;
+          }
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            URL.revokeObjectURL(url);
+            var maxSide = 900;
+            var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            var canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            var ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            try {
+              currentImage = canvas.toDataURL("image/jpeg", 0.82);
+            } catch (e) {
+              showMsg("addMsg", "その画像は読み込めませんでした。", true);
+              return;
+            }
+            updateImgPreview();
+            showMsg("addMsg", "画像を付けました。「記録する」を押すと一緒に保存されます。");
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            showMsg("addMsg", "その画像は読み込めませんでした。", true);
+          };
+          img.src = url;
+        }
+        inImage.addEventListener("change", function () {
+          if (inImage.files && inImage.files[0]) processImageFile(inImage.files[0]);
+        });
+        document.getElementById("removeImgBtn").addEventListener("click", function () {
+          currentImage = null;
+          inImage.value = "";
+          updateImgPreview();
+        });
+
         function stopEdit() {
           editingDate = null;
-          document.getElementById("addTitle").textContent = "記録する";
+          document.getElementById("addTitle").textContent = "今日の記録";
           document.getElementById("addBtn").textContent = "記録する";
           document.getElementById("cancelEditBtn").hidden = true;
           inDate.value = todayStr();
           inTotal.value = "";
+          currentImage = null;
+          inImage.value = "";
+          updateImgPreview();
         }
         document.getElementById("cancelEditBtn").addEventListener("click", stopEdit);
 
@@ -803,17 +981,25 @@
           if (!isDateStr(date)) { showMsg("addMsg", "日付を選んでください。", true); return; }
           if (!isFinite(total) || total < 0) { showMsg("addMsg", "合計いいね数を0以上の数字で入れてください。", true); return; }
           var existed = state.records.some(function (r) { return r.date === date; });
+          var prevRecForDate = state.records.filter(function (r) { return r.date === date; })[0];
           if (editingDate && editingDate !== date) {
             state.records = state.records.filter(function (r) { return r.date !== editingDate; });
           }
           state.records = state.records.filter(function (r) { return r.date !== date; });
-          state.records.push({ date: date, total: total });
+          var newRec = { date: date, total: total };
+          if (currentImage) {
+            newRec.image = currentImage;
+          } else if (!editingDate) {
+            if (prevRecForDate && prevRecForDate.image) newRec.image = prevRecForDate.image;
+          }
+          state.records.push(newRec);
           sortRecords();
-          save();
+          var savedOk = save();
           var wasEdit = !!editingDate;
           stopEdit();
           renderAll();
           showMsg("addMsg", wasEdit || existed ? md(date) + "の記録を更新しました。" : md(date) + "の記録を追加しました。");
+          if (!savedOk) showMsg("addMsg", "ブラウザの保存容量がいっぱいで、保存しきれなかった可能性があります。古い記録の画像を外すか、データを書き出して整理してください。", true);
         });
 
         document.getElementById("recList").addEventListener("click", function (ev) {
@@ -821,17 +1007,24 @@
           if (!(t instanceof HTMLElement)) return;
           var editDate = t.getAttribute("data-edit");
           var delDate = t.getAttribute("data-del");
-          if (editDate) {
+          var viewDate = t.getAttribute("data-view");
+          if (viewDate) {
+            var vrec = state.records.filter(function (r) { return r.date === viewDate; })[0];
+            if (vrec && vrec.image) openLightbox(vrec);
+          } else if (editDate) {
             var rec = state.records.filter(function (r) { return r.date === editDate; })[0];
             if (!rec) return;
             editingDate = editDate;
             inDate.value = rec.date;
             inTotal.value = rec.total;
+            currentImage = rec.image || null;
+            inImage.value = "";
+            updateImgPreview();
             document.getElementById("addTitle").textContent = "記録を編集";
             document.getElementById("addBtn").textContent = "更新する";
             document.getElementById("cancelEditBtn").hidden = false;
             inTotal.focus();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            document.getElementById("recordCard").scrollIntoView({ behavior: "smooth", block: "start" });
           } else if (delDate) {
             if (t.getAttribute("data-armed") === "1") {
               state.records = state.records.filter(function (r) { return r.date !== delDate; });
@@ -893,6 +1086,42 @@
           renderCharts();
         });
 
+        /* ---------- lightbox ---------- */
+        var lightbox = document.getElementById("lightbox");
+        function openLightbox(rec) {
+          document.getElementById("lightboxImg").src = rec.image;
+          document.getElementById("lightboxCap").textContent = mdw(rec.date) + " ・ 合計 " + num(rec.total) + " いいね";
+          lightbox.hidden = false;
+          lightbox.classList.add("open");
+        }
+        function closeLightbox() {
+          lightbox.classList.remove("open");
+          lightbox.hidden = true;
+          document.getElementById("lightboxImg").removeAttribute("src");
+        }
+        document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+        lightbox.addEventListener("click", function (ev) { if (ev.target === lightbox) closeLightbox(); });
+        document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !lightbox.hidden) closeLightbox(); });
+
+        /* ---------- first-run guide ---------- */
+        document.getElementById("guideForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var name = document.getElementById("guideName").value.trim();
+          var g = Math.floor(Number(document.getElementById("guideGoal").value));
+          if (!name) { showMsg("guideMsg", "まずアイミーの名前を入れてください。", true); return; }
+          if (!isFinite(g) || g <= 0) { showMsg("guideMsg", "目標いいね数を1以上の数字で入れてください。", true); return; }
+          state.name = name;
+          state.goal = g;
+          state.startDate = document.getElementById("guideStart").value || "";
+          state.onboarded = true;
+          save();
+          renderSettings();
+          renderAll();
+          showMsg("addMsg", "設定ができました！今日の合計いいね数を入れてみてください。");
+          document.getElementById("recordCard").scrollIntoView({ behavior: "smooth", block: "start" });
+          inTotal.focus();
+        });
+
         /* ---------- settings ---------- */
         document.getElementById("settingsForm").addEventListener("submit", function (ev) {
           ev.preventDefault();
@@ -901,6 +1130,7 @@
           if (isFinite(g) && g > 0) state.goal = g;
           state.goalDate = document.getElementById("setGoalDate").value || "";
           state.startDate = document.getElementById("setStartDate").value || "";
+          state.onboarded = true;
           save();
           renderAll();
           showMsg("setMsg", "設定を保存しました。");
@@ -913,7 +1143,7 @@
             version: 1,
             exportedAt: new Date().toISOString(),
             name: state.name, goal: state.goal, goalDate: state.goalDate,
-            startDate: state.startDate, records: state.records
+            startDate: state.startDate, onboarded: state.onboarded, records: state.records
           };
           var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
           var url = URL.createObjectURL(blob);
@@ -959,9 +1189,14 @@
                 goal: Number(d.goal) > 0 ? Math.floor(Number(d.goal)) : 10000,
                 goalDate: typeof d.goalDate === "string" && isDateStr(d.goalDate) ? d.goalDate : "",
                 startDate: typeof d.startDate === "string" && isDateStr(d.startDate) ? d.startDate : "",
+                onboarded: true,
                 records: d.records
                   .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
-                  .map(function (r) { return { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) }; })
+                  .map(function (r) {
+                    var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
+                    if (isImageData(r.image)) rec.image = r.image;
+                    return rec;
+                  })
               };
               if (!cleaned.records.length) throw new Error("empty");
               pendingImport = cleaned;

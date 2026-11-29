@@ -210,16 +210,27 @@
       .quick-card input#inDate { font-size: 1.05rem; font-weight: 700; text-align: center; }
       .quick-card .btn#addBtn { width: 100%; font-size: 1.1rem; min-height: 3.4rem; border-radius: 14px; }
       .img-field { margin-top: 14px; }
-      .img-preview { display: none; align-items: center; gap: 12px; margin-top: 10px; }
-      .img-preview.open { display: flex; }
-      .img-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
-      .img-preview .img-note { color: var(--muted); font-size: 0.85rem; }
+      .img-preview { display: none; margin-top: 10px; }
+      .img-preview.open { display: block; }
+      .img-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+      .img-thumb-wrap { position: relative; flex: none; }
+      .img-thumb-wrap img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); display: block; }
+      .img-thumb-del {
+        position: absolute; top: -7px; right: -7px; width: 26px; height: 26px; min-height: 26px;
+        border-radius: 50%; border: 1.5px solid var(--surface); background: var(--danger); color: #fff;
+        font-size: 0.85rem; font-weight: 800; line-height: 1; cursor: pointer; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .img-preview .img-note { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+      .img-count { font-weight: 800; color: var(--accent-deep); font-size: 0.92rem; margin: 0 0 4px; }
 
       /* record thumbnails + lightbox */
+      .rec-thumbs { display: flex; flex-wrap: wrap; gap: 6px; flex: none; max-width: 240px; }
       .rec-thumb {
         width: 52px; height: 52px; object-fit: cover; border-radius: 10px;
         border: 1px solid var(--line); cursor: zoom-in; flex: none; background: var(--surface-2);
       }
+      .rec-img-count { align-self: center; font-size: 0.82rem; font-weight: 800; color: var(--accent-deep); background: var(--accent-faint); border-radius: 999px; padding: 2px 9px; }
       .lightbox {
         position: fixed; inset: 0; z-index: 50; background: rgba(20, 8, 14, 0.88);
         display: none; align-items: center; justify-content: center; padding: 18px;
@@ -232,6 +243,13 @@
         margin-top: 12px; border: none; border-radius: 999px; padding: 10px 26px;
         font-weight: 800; cursor: pointer; background: #fff; color: #33262e; min-height: 2.75rem;
       }
+      .lb-nav { display: none; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; }
+      .lb-nav.open { display: flex; }
+      .lb-nav button {
+        border: none; border-radius: 999px; padding: 8px 20px; font-weight: 800; cursor: pointer;
+        background: rgba(255,255,255,0.18); color: #fff; min-height: 2.75rem; font-size: 1rem;
+      }
+      .lb-nav .lb-counter { color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; }
       @media (max-width: 520px) {
         .form-grid { grid-template-columns: 1fr; }
         .total-big { font-size: 2.2rem; }
@@ -289,7 +307,7 @@
         <ol class="howto">
           <li>下の「設定」で、自分のアイミーの名前と目標いいね数を入れる（あとから変えられます）</li>
           <li>アイミーのプロフィールで今の合計いいね数を確認する</li>
-          <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。その日のチェキ画像も一緒に付けられます</li>
+          <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。その日のチェキ画像も一緒に付けられます（1日に何枚でもOK）</li>
           <li>昔からやっていて過去の分を入れたい人は、下の「まとめて入力」を使うと、1日ずつカンマ区切りで一気に入れられます</li>
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
         </ol>
@@ -308,15 +326,14 @@
             </label>
           </div>
           <div class="img-field">
-            <label class="f">その日の画像（任意・チェキなど）
-              <input type="file" id="inImage" accept="image/*" />
+            <label class="f">その日の画像（任意・チェキなど／複数枚OK）
+              <input type="file" id="inImage" accept="image/*" multiple />
             </label>
             <div class="img-preview" id="imgPreviewWrap">
-              <img id="imgPreview" alt="添付画像のプレビュー" />
-              <div>
-                <button type="button" class="mini del" id="removeImgBtn">画像を外す</button>
-                <p class="img-note">保存時に自動で少し小さくして、ブラウザの大きな保存場所に保存されます。たくさん付けても大丈夫です。</p>
-              </div>
+              <p class="img-count" id="imgCountNote"></p>
+              <div class="img-thumbs" id="imgThumbs"></div>
+              <button type="button" class="mini del" id="removeImgBtn">画像をすべて外す</button>
+              <p class="img-note">1日に撮った分を全部選べます。あとから追加で選ぶと、今の画像に足されます。保存時に自動で少し小さくして、ブラウザの大きな保存場所に保存されます。たくさん付けても大丈夫です。</p>
             </div>
           </div>
           <div class="form-actions">
@@ -473,6 +490,11 @@
       <figure>
         <img id="lightboxImg" alt="記録に添付された画像" />
         <figcaption id="lightboxCap"></figcaption>
+        <div class="lb-nav" id="lbNav">
+          <button type="button" id="lbPrev" aria-label="前の画像">← 前</button>
+          <span class="lb-counter" id="lbCounter"></span>
+          <button type="button" id="lbNext" aria-label="次の画像">次 →</button>
+        </div>
         <br />
         <button type="button" class="lb-close" id="lightboxClose">閉じる</button>
       </figure>
@@ -484,8 +506,20 @@
 
         /* ---------- image store (IndexedDB: much larger than localStorage) ---------- */
         var IMG_DB = "aimy-iine-tracker-images-v1";
-        var imgStore = {};        // date -> data URL, mirrored in IndexedDB
-        var legacyImages = {};    // images found in old localStorage data, migrated on init
+        var imgStore = {};        // date -> array of data URLs, mirrored in IndexedDB
+        var legacyImages = {};    // images found in old localStorage data, migrated on init (date -> array)
+        // Old records stored a single image (string); normalize any stored
+        // value into an array of image data URLs so old data keeps working.
+        function normalizeImages(v) {
+          var out = [];
+          if (typeof v === "string") {
+            if (isImageData(v)) out.push(v);
+          } else if (Array.isArray(v)) {
+            v.forEach(function (s) { if (isImageData(s)) out.push(s); });
+          }
+          return out;
+        }
+        function recImages(date) { return imgStore[date] || []; }
         var idbAvailable = true;
         var dbPromise = null;
         function openDB() {
@@ -536,11 +570,12 @@
             });
           });
         }
-        // Set (or clear, with null) the image for a date: memory + IndexedDB.
+        // Set (or clear, with null/empty) the images for a date: memory + IndexedDB.
         function setRecImg(date, data) {
-          if (data) {
-            imgStore[date] = data;
-            if (idbAvailable) idbPut(date, data).catch(function () { /* stays in memory this session */ });
+          var arr = normalizeImages(data);
+          if (arr.length) {
+            imgStore[date] = arr;
+            if (idbAvailable) idbPut(date, arr).catch(function () { /* stays in memory this session */ });
           } else {
             delete imgStore[date];
             if (idbAvailable) idbDelete(date).catch(function () {});
@@ -555,20 +590,24 @@
         }
         function initImages() {
           return idbGetAll().then(function (all) {
-            imgStore = all || {};
+            imgStore = {};
+            Object.keys(all || {}).forEach(function (d) {
+              var arr = normalizeImages(all[d]);
+              if (arr.length) imgStore[d] = arr;
+            });
             var jobs = [];
             Object.keys(legacyImages).forEach(function (d) {
               if (!imgStore[d]) { imgStore[d] = legacyImages[d]; jobs.push(idbPut(d, legacyImages[d])); }
             });
             legacyImages = {};
-            state.records.forEach(function (r) { r.hasImage = !!imgStore[r.date]; });
+            state.records.forEach(function (r) { r.hasImage = recImages(r.date).length > 0; });
             return Promise.all(jobs).then(function () { save(); });
           }).catch(function () {
             // IndexedDB unavailable: fall back to keeping images in localStorage.
             idbAvailable = false;
             imgStore = legacyImages;
             legacyImages = {};
-            state.records.forEach(function (r) { r.hasImage = !!imgStore[r.date]; });
+            state.records.forEach(function (r) { r.hasImage = recImages(r.date).length > 0; });
             save();
           });
         }
@@ -596,7 +635,9 @@
                 .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
                 .map(function (r) {
                   var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
-                  if (isImageData(r.image)) { legacyImages[r.date] = r.image; rec.hasImage = true; }
+                  var arr = normalizeImages(r.images);
+                  if (!arr.length) arr = normalizeImages(r.image);
+                  if (arr.length) { legacyImages[r.date] = arr; rec.hasImage = true; }
                   else if (r.hasImage) rec.hasImage = true;
                   var ps = cleanParts(r.parts);
                   if (ps) rec.parts = ps;
@@ -618,7 +659,7 @@
                 records: state.records.map(function (r) {
                   var c = { date: r.date, total: r.total };
                   if (r.parts) c.parts = r.parts;
-                  if (imgStore[r.date]) c.image = imgStore[r.date];
+                  if (recImages(r.date).length) c.images = recImages(r.date).slice();
                   return c;
                 })
               };
@@ -1083,8 +1124,15 @@
               var d = r.total - recs[i - 1].total;
               incTxt = '<span class="inc num">' + (d >= 0 ? "+" : "") + num(d) + '</span>';
             }
+            var imgs = recImages(r.date);
+            var thumbsHtml = "";
+            if (r.hasImage && imgs.length) {
+              thumbsHtml = '<span class="rec-thumbs">' + imgs.map(function (src, idx) {
+                return '<img class="rec-thumb" data-view="' + r.date + '" data-idx="' + idx + '" src="' + src + '" alt="' + mdw(r.date) + 'の画像' + (imgs.length > 1 ? "（" + (idx + 1) + "枚目）" : "") + '" loading="lazy" />';
+              }).join("") + (imgs.length > 1 ? '<span class="rec-img-count">' + imgs.length + '枚</span>' : "") + '</span>';
+            }
             html += '<li>' +
-              (r.hasImage && imgStore[r.date] ? '<img class="rec-thumb" data-view="' + r.date + '" src="' + imgStore[r.date] + '" alt="' + mdw(r.date) + 'の画像" loading="lazy" />' : '') +
+              thumbsHtml +
               '<span class="d">' + mdw(r.date) + '</span>' +
               '<span class="t num">' + num(r.total) + '</span>' + incTxt +
               (r.parts && r.parts.length ? '<span class="parts num">' + r.parts.join("・") + '（' + r.parts.length + '枚）</span>' : '') +
@@ -1115,18 +1163,23 @@
         function updateStorageInfo() {
           var elx = document.getElementById("storageInfo");
           if (!elx) return;
-          var dates = Object.keys(imgStore);
-          if (!dates.length) { elx.textContent = ""; return; }
+          var count = 0;
           var bytes = 0;
-          dates.forEach(function (d) { bytes += Math.round(String(imgStore[d]).length * 3 / 4); });
+          Object.keys(imgStore).forEach(function (d) {
+            recImages(d).forEach(function (src) {
+              count += 1;
+              bytes += Math.round(String(src).length * 3 / 4);
+            });
+          });
+          if (!count) { elx.textContent = ""; return; }
           var mb = bytes / 1048576;
           var sizeTxt = mb >= 1 ? (Math.round(mb * 10) / 10) + "MB" : Math.max(1, Math.round(bytes / 1024)) + "KB";
-          elx.textContent = "保存中の画像： " + dates.length + "枚（約" + sizeTxt + "）。画像は大きな保存場所に分けて保存されるので、まだまだ追加できます。";
+          elx.textContent = "保存中の画像： " + count + "枚（約" + sizeTxt + "）。画像は大きな保存場所に分けて保存されるので、まだまだ追加できます。";
           if (navigator.storage && navigator.storage.estimate) {
             navigator.storage.estimate().then(function (est) {
               if (est && est.quota > 0) {
                 var free = Math.max(0, est.quota - (est.usage || 0)) / 1073741824;
-                elx.textContent = "保存中の画像： " + dates.length + "枚（約" + sizeTxt + "）。この端末の空き容量の目安は約 " + (Math.round(free * 10) / 10) + "GB あります。";
+                elx.textContent = "保存中の画像： " + count + "枚（約" + sizeTxt + "）。この端末の空き容量の目安は約 " + (Math.round(free * 10) / 10) + "GB あります。";
               }
             }).catch(function () {});
           }
@@ -1146,58 +1199,106 @@
         var inDate = document.getElementById("inDate");
         var inTotal = document.getElementById("inTotal");
         var inImage = document.getElementById("inImage");
-        var currentImage = null; // data URL attached to the form, or null
+        var currentImages = []; // data URLs attached to the form (multiple per day)
         inDate.value = todayStr();
         inDate.max = todayStr();
 
         function updateImgPreview() {
           var wrap = document.getElementById("imgPreviewWrap");
-          if (currentImage) {
-            document.getElementById("imgPreview").src = currentImage;
+          var thumbs = document.getElementById("imgThumbs");
+          thumbs.innerHTML = "";
+          if (currentImages.length) {
             wrap.classList.add("open");
+            document.getElementById("imgCountNote").textContent = currentImages.length + "枚 付いています";
+            currentImages.forEach(function (src, idx) {
+              var w = document.createElement("span");
+              w.className = "img-thumb-wrap";
+              var im = document.createElement("img");
+              im.src = src;
+              im.alt = "添付画像" + (idx + 1) + "枚目のプレビュー";
+              var del = document.createElement("button");
+              del.type = "button";
+              del.className = "img-thumb-del";
+              del.setAttribute("data-remove-idx", String(idx));
+              del.setAttribute("aria-label", (idx + 1) + "枚目の画像を外す");
+              del.textContent = "×";
+              w.appendChild(im);
+              w.appendChild(del);
+              thumbs.appendChild(w);
+            });
           } else {
-            document.getElementById("imgPreview").removeAttribute("src");
             wrap.classList.remove("open");
+            document.getElementById("imgCountNote").textContent = "";
           }
         }
-        function processImageFile(file) {
-          if (!file || file.type.indexOf("image/") !== 0) {
-            showMsg("addMsg", "画像ファイルを選んでください。", true);
-            return;
-          }
-          var url = URL.createObjectURL(file);
-          var img = new Image();
-          img.onload = function () {
-            URL.revokeObjectURL(url);
-            var maxSide = 1200;
-            var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-            var canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-            var ctx = canvas.getContext("2d");
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            try {
-              currentImage = canvas.toDataURL("image/jpeg", 0.85);
-            } catch (e) {
-              showMsg("addMsg", "その画像は読み込めませんでした。", true);
-              return;
-            }
+        document.getElementById("imgThumbs").addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!(t instanceof HTMLElement)) return;
+          var idxAttr = t.getAttribute("data-remove-idx");
+          if (idxAttr === null) return;
+          var idx = parseInt(idxAttr, 10);
+          if (idx >= 0 && idx < currentImages.length) {
+            currentImages.splice(idx, 1);
             updateImgPreview();
-            showMsg("addMsg", "画像を付けました。「記録する」を押すと一緒に保存されます。");
-          };
-          img.onerror = function () {
-            URL.revokeObjectURL(url);
-            showMsg("addMsg", "その画像は読み込めませんでした。", true);
-          };
-          img.src = url;
+            showMsg("addMsg", "画像を1枚外しました。");
+          }
+        });
+        function processOneImageFile(file) {
+          return new Promise(function (resolve) {
+            if (!file || file.type.indexOf("image/") !== 0) { resolve(null); return; }
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            img.onload = function () {
+              URL.revokeObjectURL(url);
+              var maxSide = 1200;
+              var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+              var canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+              canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+              var ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              try {
+                resolve(canvas.toDataURL("image/jpeg", 0.85));
+              } catch (e) {
+                resolve(null);
+              }
+            };
+            img.onerror = function () {
+              URL.revokeObjectURL(url);
+              resolve(null);
+            };
+            img.src = url;
+          });
+        }
+        function processImageFiles(fileList) {
+          var files = Array.prototype.slice.call(fileList || []);
+          if (!files.length) return;
+          var chain = Promise.resolve();
+          var added = 0;
+          var failed = 0;
+          files.forEach(function (f) {
+            chain = chain.then(function () {
+              return processOneImageFile(f).then(function (dataUrl) {
+                if (dataUrl) { currentImages.push(dataUrl); added += 1; }
+                else failed += 1;
+              });
+            });
+          });
+          chain.then(function () {
+            inImage.value = "";
+            updateImgPreview();
+            if (added && !failed) showMsg("addMsg", "画像を" + added + "枚付けました（合計" + currentImages.length + "枚）。「記録する」を押すと一緒に保存されます。");
+            else if (added && failed) showMsg("addMsg", added + "枚付けました。" + failed + "枚は読み込めませんでした。", true);
+            else showMsg("addMsg", "その画像は読み込めませんでした。画像ファイルを選んでください。", true);
+          });
         }
         inImage.addEventListener("change", function () {
-          if (inImage.files && inImage.files[0]) processImageFile(inImage.files[0]);
+          if (inImage.files && inImage.files.length) processImageFiles(inImage.files);
         });
         document.getElementById("removeImgBtn").addEventListener("click", function () {
-          currentImage = null;
+          currentImages = [];
           inImage.value = "";
           updateImgPreview();
         });
@@ -1209,7 +1310,7 @@
           document.getElementById("cancelEditBtn").hidden = true;
           inDate.value = todayStr();
           inTotal.value = "";
-          currentImage = null;
+          currentImages = [];
           inImage.value = "";
           updateImgPreview();
         }
@@ -1223,12 +1324,12 @@
           if (!isFinite(total) || total < 0) { showMsg("addMsg", "合計いいね数を0以上の数字で入れてください。", true); return; }
           var existed = state.records.some(function (r) { return r.date === date; });
           var prevRecForDate = state.records.filter(function (r) { return r.date === date; })[0];
-          // Decide the image for the saved record: a newly picked one wins;
-          // overwriting a day without picking one keeps that day's image;
-          // while editing, no image means it was removed.
-          var finalImage = currentImage;
-          if (!finalImage && !editingDate && prevRecForDate && imgStore[prevRecForDate.date]) {
-            finalImage = imgStore[prevRecForDate.date];
+          // Decide the images for the saved record: newly picked ones win;
+          // overwriting a day without picking any keeps that day's images;
+          // while editing, an empty list means they were removed.
+          var finalImages = currentImages.slice();
+          if (!finalImages.length && !editingDate && prevRecForDate && recImages(prevRecForDate.date).length) {
+            finalImages = recImages(prevRecForDate.date).slice();
           }
           if (editingDate && editingDate !== date) {
             state.records = state.records.filter(function (r) { return r.date !== editingDate; });
@@ -1236,10 +1337,10 @@
           }
           state.records = state.records.filter(function (r) { return r.date !== date; });
           var newRec = { date: date, total: total };
-          if (finalImage) newRec.hasImage = true;
+          if (finalImages.length) newRec.hasImage = true;
           state.records.push(newRec);
           sortRecords();
-          setRecImg(date, finalImage || null);
+          setRecImg(date, finalImages.length ? finalImages : null);
           var savedOk = save();
           var wasEdit = !!editingDate;
           stopEdit();
@@ -1256,14 +1357,15 @@
           var viewDate = t.getAttribute("data-view");
           if (viewDate) {
             var vrec = state.records.filter(function (r) { return r.date === viewDate; })[0];
-            if (vrec && imgStore[vrec.date]) openLightbox(vrec);
+            var startIdx = parseInt(t.getAttribute("data-idx") || "0", 10) || 0;
+            if (vrec && recImages(vrec.date).length) openLightbox(vrec, startIdx);
           } else if (editDate) {
             var rec = state.records.filter(function (r) { return r.date === editDate; })[0];
             if (!rec) return;
             editingDate = editDate;
             inDate.value = rec.date;
             inTotal.value = rec.total;
-            currentImage = imgStore[rec.date] || null;
+            currentImages = recImages(rec.date).slice();
             inImage.value = "";
             updateImgPreview();
             document.getElementById("addTitle").textContent = "記録を編集";
@@ -1335,20 +1437,49 @@
 
         /* ---------- lightbox ---------- */
         var lightbox = document.getElementById("lightbox");
-        function openLightbox(rec) {
-          document.getElementById("lightboxImg").src = imgStore[rec.date] || "";
-          document.getElementById("lightboxCap").textContent = mdw(rec.date) + " ・ 合計 " + num(rec.total) + " いいね";
+        var lbRec = null;
+        var lbImages = [];
+        var lbIndex = 0;
+        function showLightboxImage() {
+          if (!lbRec || !lbImages.length) return;
+          if (lbIndex < 0) lbIndex = lbImages.length - 1;
+          if (lbIndex >= lbImages.length) lbIndex = 0;
+          document.getElementById("lightboxImg").src = lbImages[lbIndex];
+          document.getElementById("lightboxCap").textContent = mdw(lbRec.date) + " ・ 合計 " + num(lbRec.total) + " いいね";
+          var nav = document.getElementById("lbNav");
+          if (lbImages.length > 1) {
+            nav.classList.add("open");
+            document.getElementById("lbCounter").textContent = (lbIndex + 1) + " / " + lbImages.length + " 枚";
+          } else {
+            nav.classList.remove("open");
+          }
+        }
+        function openLightbox(rec, startIdx) {
+          lbRec = rec;
+          lbImages = recImages(rec.date).slice();
+          lbIndex = startIdx || 0;
           lightbox.hidden = false;
           lightbox.classList.add("open");
+          showLightboxImage();
         }
         function closeLightbox() {
           lightbox.classList.remove("open");
           lightbox.hidden = true;
+          lbRec = null;
+          lbImages = [];
+          lbIndex = 0;
           document.getElementById("lightboxImg").removeAttribute("src");
         }
+        document.getElementById("lbPrev").addEventListener("click", function () { lbIndex -= 1; showLightboxImage(); });
+        document.getElementById("lbNext").addEventListener("click", function () { lbIndex += 1; showLightboxImage(); });
         document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
         lightbox.addEventListener("click", function (ev) { if (ev.target === lightbox) closeLightbox(); });
-        document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !lightbox.hidden) closeLightbox(); });
+        document.addEventListener("keydown", function (ev) {
+          if (lightbox.hidden) return;
+          if (ev.key === "Escape") closeLightbox();
+          else if (ev.key === "ArrowLeft" && lbImages.length > 1) { lbIndex -= 1; showLightboxImage(); }
+          else if (ev.key === "ArrowRight" && lbImages.length > 1) { lbIndex += 1; showLightboxImage(); }
+        });
 
         /* ---------- first-run guide ---------- */
         document.getElementById("guideForm").addEventListener("submit", function (ev) {
@@ -1394,7 +1525,7 @@
             records: state.records.map(function (r) {
               var c = { date: r.date, total: r.total };
               if (r.parts) c.parts = r.parts;
-              if (imgStore[r.date]) c.image = imgStore[r.date];
+              if (recImages(r.date).length) c.images = recImages(r.date).slice();
               return c;
             })
           };
@@ -1451,7 +1582,9 @@
                   .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
                   .map(function (r) {
                     var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
-                    if (isImageData(r.image)) { importedImages[r.date] = r.image; rec.hasImage = true; }
+                    var arr = normalizeImages(r.images);
+                    if (!arr.length) arr = normalizeImages(r.image);
+                    if (arr.length) { importedImages[r.date] = arr; rec.hasImage = true; }
                     else if (r.hasImage) rec.hasImage = true;
                     var ps = cleanParts(r.parts);
                     if (ps) rec.parts = ps;
@@ -1569,7 +1702,7 @@
           var existing = state.records.filter(function (r) { return r.date === date; })[0];
           bulk.running += sum;
           var rec = { date: date, total: bulk.running, parts: parts };
-          if (existing && imgStore[existing.date]) rec.hasImage = true;
+          if (existing && recImages(existing.date).length) rec.hasImage = true;
           state.records = state.records.filter(function (r) { return r.date !== date; });
           state.records.push(rec);
           sortRecords();

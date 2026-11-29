@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>アイミー いいねトラッカー（みんな用）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #fdf5f8;
+        --surface: #ffffff;
+        --surface-2: #fdeef4;
+        --ink: #33262e;
+        --muted: #8a7280;
+        --line: #f3d9e4;
+        --accent: #e0447c;
+        --accent-deep: #bc2c60;
+        --accent-soft: #fbdcea;
+        --accent-faint: rgba(224, 68, 124, 0.10);
+        --good: #1d9e75;
+        --warn: #c77400;
+        --danger: #d33a4b;
+        --shadow: 0 2px 10px rgba(188, 44, 96, 0.08);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e161c;
+          --surface: #2b2029;
+          --surface-2: #372833;
+          --ink: #f7edf3;
+          --muted: #bda3b2;
+          --line: #4a3543;
+          --accent: #f278a8;
+          --accent-deep: #f79ec0;
+          --accent-soft: #4d2a3e;
+          --accent-faint: rgba(242, 120, 168, 0.14);
+          --good: #4cc79e;
+          --warn: #eba93f;
+          --danger: #f27d8c;
+          --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+      }
+      button, select, input { font: inherit; color: inherit; }
+      button, [role="button"], select, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+      main { max-width: 760px; margin: 0 auto; padding: 20px 16px 56px; }
+      h1 { font-size: 1.55rem; font-weight: 800; margin: 4px 0 2px; letter-spacing: 0.01em; }
+      h1 .heart { color: var(--accent); }
+      .lead { color: var(--muted); margin: 0 0 18px; font-size: 0.95rem; }
+      h2 { font-size: 1.12rem; font-weight: 800; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+      h2::before { content: ""; width: 8px; height: 22px; border-radius: 4px; background: var(--accent); flex: none; }
+      section.card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin: 0 0 16px;
+      }
+      .num { font-variant-numeric: tabular-nums; }
+
+      /* status */
+      .status-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+      .who { font-weight: 700; color: var(--muted); font-size: 0.95rem; }
+      .total-big { font-size: 2.6rem; font-weight: 800; line-height: 1.1; }
+      .total-big small { font-size: 1rem; font-weight: 700; color: var(--muted); margin-left: 4px; }
+      .progress-wrap { margin: 14px 0 6px; }
+      .progress-track { height: 16px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+      .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.5s ease; min-width: 0; }
+      .progress-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
+      .progress-meta b { color: var(--ink); }
+      .goal-done { color: var(--good); font-weight: 800; }
+      .delta-box {
+        margin-top: 14px; background: var(--surface-2); border-radius: 14px; padding: 12px 14px;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+      }
+      .delta-box .fromto { color: var(--muted); font-size: 0.92rem; }
+      .delta-box .fromto b { color: var(--ink); font-size: 1.05rem; }
+      .delta-big { font-size: 1.7rem; font-weight: 800; color: var(--accent-deep); margin-left: auto; }
+      .delta-big small { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+      .forecast { margin-top: 12px; font-size: 0.93rem; color: var(--muted); }
+      .forecast b { color: var(--ink); }
+      .stat-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .stat-chip { background: var(--accent-faint); border-radius: 10px; padding: 6px 12px; font-size: 0.88rem; }
+      .stat-chip b { font-size: 1rem; }
+
+      /* forms */
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      label.f { display: block; font-size: 0.88rem; font-weight: 700; color: var(--muted); }
+      label.f input, label.f select {
+        display: block; width: 100%; margin-top: 4px; padding: 8px 12px;
+        border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+        font-weight: 500;
+      }
+      label.f input:focus, label.f select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .btn {
+        border: none; border-radius: 12px; padding: 10px 20px; font-weight: 800; cursor: pointer;
+        background: var(--accent); color: #fff; min-height: 2.9rem;
+      }
+      .btn:active { transform: translateY(1px); }
+      .btn.sub { background: var(--accent-soft); color: var(--accent-deep); }
+      .btn.ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--line); }
+      .btn.danger { background: var(--danger); color: #fff; }
+      .btn.small { min-height: 2.4rem; padding: 6px 14px; font-size: 0.9rem; border-radius: 10px; }
+      .form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+      .msg { font-size: 0.9rem; color: var(--good); font-weight: 700; min-height: 1.2em; }
+      .msg.err { color: var(--danger); }
+
+      /* chips / segmented */
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip {
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--muted);
+        border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; min-height: 2.5rem; font-size: 0.92rem;
+      }
+      .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .seg { display: inline-flex; background: var(--accent-soft); border-radius: 12px; padding: 4px; gap: 2px; }
+      .seg button {
+        border: none; background: transparent; color: var(--accent-deep); font-weight: 700; cursor: pointer;
+        border-radius: 9px; padding: 6px 16px; min-height: 2.4rem; font-size: 0.95rem;
+      }
+      .seg button[aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow); }
+      .chart-controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 6px; }
+      .chart-controls .lbl { font-size: 0.85rem; font-weight: 700; color: var(--muted); margin-right: 2px; }
+      .custom-range { display: none; flex-wrap: wrap; gap: 10px; align-items: end; margin: 10px 0 2px; }
+      .custom-range.open { display: flex; }
+      .custom-range label.f input { margin-top: 2px; }
+      .chart-title { font-weight: 800; margin: 16px 0 4px; font-size: 1rem; }
+      .chart-box svg { width: 100%; height: auto; display: block; }
+      .bar-detail {
+        margin-top: 8px; background: var(--surface-2); border-radius: 12px; padding: 10px 14px;
+        font-size: 0.95rem; min-height: 3rem; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+      }
+      .bar-detail b { font-size: 1.25rem; color: var(--accent-deep); }
+      .bar-detail .hint { color: var(--muted); font-size: 0.9rem; }
+      .axis { font-size: 11px; fill: var(--muted); font-family: inherit; }
+      .grid { stroke: var(--line); stroke-width: 1; }
+      .goalline { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .goallabel { font-size: 11px; fill: var(--warn); font-weight: 700; }
+
+      /* recent + list */
+      .inc-list { list-style: none; margin: 0; padding: 0; }
+      .inc-list li { display: flex; align-items: baseline; gap: 10px; padding: 7px 2px; border-bottom: 1px dashed var(--line); }
+      .inc-list li:last-child { border-bottom: none; }
+      .inc-list .d { color: var(--muted); font-size: 0.92rem; min-width: 7.5em; }
+      .inc-list .v { font-weight: 800; color: var(--accent-deep); margin-left: auto; font-size: 1.05rem; }
+      .inc-list .per { color: var(--muted); font-size: 0.82rem; }
+      .rec-list { list-style: none; margin: 0; padding: 0; }
+      .rec-list li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
+      .rec-list li:last-child { border-bottom: none; }
+      .rec-list .d { font-weight: 700; min-width: 8.2em; }
+      .rec-list .t { font-weight: 800; font-size: 1.05rem; }
+      .rec-list .inc { color: var(--accent-deep); font-weight: 700; font-size: 0.9rem; }
+      .rec-list .ops { margin-left: auto; display: flex; gap: 6px; }
+      .mini {
+        border: 1.5px solid var(--line); background: var(--surface); border-radius: 9px; cursor: pointer;
+        padding: 4px 12px; font-weight: 700; font-size: 0.85rem; color: var(--muted); min-height: 2.3rem;
+      }
+      .mini.del { color: var(--danger); }
+      .mini.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .empty-note { color: var(--muted); font-size: 0.94rem; margin: 4px 0; }
+      .howto { margin: 0; padding-left: 1.3em; }
+      .howto li { margin: 4px 0; }
+      .foot-note { color: var(--muted); font-size: 0.85rem; margin-top: 10px; }
+      .danger-zone { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      input[type="file"] { max-width: 100%; }
+      @media (max-width: 520px) {
+        .form-grid { grid-template-columns: 1fr; }
+        .total-big { font-size: 2.2rem; }
+        .delta-big { margin-left: 0; }
+        main { padding: 14px 12px 48px; }
+        section.card { padding: 15px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .progress-fill { transition: none; }
+        .btn:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>アイミー いいねトラッカー <span class="heart">♥</span></h1>
+      <p class="lead">アイミーの「合計いいね数」を記録して、目標までの伸びをグラフで見える化する、みんなで使えるトラッカーです。</p>
+
+      <!-- はじめての人向け -->
+      <section class="card" id="introCard" hidden>
+        <h2>使い方</h2>
+        <ol class="howto">
+          <li>下の「設定」で、自分のアイミーの名前と目標いいね数を入れる（あとから変えられます）</li>
+          <li>アイミーのプロフィールで今の合計いいね数を確認する</li>
+          <li>「記録する」に日付と合計いいね数を入れる。1日1回でOK</li>
+          <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
+        </ol>
+      </section>
+
+      <!-- いまの状況 -->
+      <section class="card" id="statusCard">
+        <h2>いまの状況</h2>
+        <div id="statusBody">
+          <p class="empty-note">まだ記録がありません。下の「記録する」から最初の記録を入れてみてください。</p>
+        </div>
+      </section>
+
+      <!-- 記録する -->
+      <section class="card">
+        <h2 id="addTitle">記録する</h2>
+        <form id="addForm" novalidate>
+          <div class="form-grid">
+            <label class="f">日付
+              <input type="date" id="inDate" required />
+            </label>
+            <label class="f">合計いいね数
+              <input type="number" id="inTotal" inputmode="numeric" min="0" step="1" placeholder="例： 1234" required />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" id="addBtn">記録する</button>
+            <button type="button" class="btn ghost" id="cancelEditBtn" hidden>編集をやめる</button>
+            <span class="msg" id="addMsg" role="status" aria-live="polite"></span>
+          </div>
+          <p class="foot-note">同じ日付で記録すると、その日の数字は上書きされます。</p>
+        </form>
+      </section>
+
+      <!-- グラフ -->
+      <section class="card" id="chartCard">
+        <h2>グラフ</h2>
+        <div class="chart-controls">
+          <span class="lbl">期間</span>
+          <div class="chips" id="periodChips" role="group" aria-label="グラフの期間">
+            <button type="button" class="chip" data-period="all" aria-pressed="true">全期間</button>
+            <button type="button" class="chip" data-period="7" aria-pressed="false">直近7日</button>
+            <button type="button" class="chip" data-period="30" aria-pressed="false">直近30日</button>
+            <button type="button" class="chip" data-period="90" aria-pressed="false">直近90日</button>
+            <button type="button" class="chip" data-period="180" aria-pressed="false">直近6か月</button>
+            <button type="button" class="chip" data-period="custom" aria-pressed="false">期間を指定</button>
+          </div>
+        </div>
+        <div class="custom-range" id="customRange">
+          <label class="f">いつから
+            <input type="date" id="fromDate" />
+          </label>
+          <label class="f">いつまで
+            <input type="date" id="toDate" />
+          </label>
+          <button type="button" class="btn sub small" id="applyRangeBtn">この期間で見る</button>
+        </div>
+        <div id="chartStats" class="stat-row" aria-live="polite"></div>
+        <p class="chart-title">合計いいね数の推移</p>
+        <div class="chart-box" id="trendBox"></div>
+        <div class="chart-controls" style="margin-top:14px;">
+          <span class="lbl">棒グラフの単位</span>
+          <div class="seg" id="aggSeg" role="group" aria-label="棒グラフの単位">
+            <button type="button" data-agg="day" aria-pressed="true">1日</button>
+            <button type="button" data-agg="week" aria-pressed="false">1週間</button>
+            <button type="button" data-agg="month" aria-pressed="false">1月</button>
+          </div>
+        </div>
+        <p class="chart-title" style="margin-top:4px;">もらえたいいね数</p>
+        <div class="chart-box" id="barBox"></div>
+        <div class="bar-detail" id="barDetail"><span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span></div>
+      </section>
+
+      <!-- 最近の増え方 -->
+      <section class="card" id="recentCard">
+        <h2>最近の増え方</h2>
+        <ul class="inc-list" id="recentList"></ul>
+        <p class="empty-note" id="recentEmpty">記録が2件以上になると、前回からの増え方がここに出ます。</p>
+      </section>
+
+      <!-- 記録リスト -->
+      <section class="card" id="listCard">
+        <h2>記録リスト</h2>
+        <ul class="rec-list" id="recList"></ul>
+        <p class="empty-note" id="listEmpty">まだ記録がありません。</p>
+      </section>
+
+      <!-- 設定 -->
+      <section class="card">
+        <h2>設定</h2>
+        <form id="settingsForm" novalidate>
+          <div class="form-grid">
+            <label class="f">アイミーの名前
+              <input type="text" id="setName" placeholder="例： るな" maxlength="30" />
+            </label>
+            <label class="f">目標いいね数
+              <input type="number" id="setGoal" inputmode="numeric" min="1" step="1" placeholder="例： 10000" />
+            </label>
+            <label class="f">目標の日（任意）
+              <input type="date" id="setGoalDate" />
+            </label>
+            <label class="f">アイミーを始めた日（任意）
+              <input type="date" id="setStartDate" />
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn sub">設定を保存</button>
+            <span class="msg" id="setMsg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- データ管理 -->
+      <section class="card">
+        <h2>データの管理</h2>
+        <p class="empty-note">記録はこのブラウザの中にだけ保存されます。別の端末で続きを使いたいときや、万が一に備えて、ときどき書き出しておくのがおすすめです。</p>
+        <div class="danger-zone">
+          <button type="button" class="btn sub" id="exportBtn">データを書き出す（JSON）</button>
+          <label class="f" style="font-weight:700;">データを読み込む
+            <input type="file" id="importFile" accept="application/json,.json" />
+          </label>
+        </div>
+        <div class="danger-zone" style="margin-top:14px;">
+          <button type="button" class="btn ghost" id="wipeBtn">記録をすべて消す</button>
+          <span class="msg" id="dataMsg" role="status" aria-live="polite"></span>
+        </div>
+      </section>
+    </main>
+    <script>
+      (function () {
+        "use strict";
+        var KEY = "aimy-iine-tracker-minna-v1";
+
+        /* ---------- state ---------- */
+        var state = { name: "", goal: 10000, goalDate: "", startDate: "", records: [] };
+        var period = "all";       // all | 7 | 30 | 90 | 180 | custom
+        var agg = "day";          // day | week | month
+        var selKey = null;        // selected bar key
+        var editingDate = null;   // date being edited, or null
+        var pendingImport = null; // parsed import data awaiting confirm
+
+        function load() {
+          try {
+            var raw = localStorage.getItem(KEY);
+            if (!raw) return;
+            var d = JSON.parse(raw);
+            if (d && Array.isArray(d.records)) {
+              state.name = typeof d.name === "string" ? d.name : "";
+              state.goal = Number(d.goal) > 0 ? Math.floor(Number(d.goal)) : 10000;
+              state.goalDate = typeof d.goalDate === "string" ? d.goalDate : "";
+              state.startDate = typeof d.startDate === "string" ? d.startDate : "";
+              state.records = d.records
+                .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
+                .map(function (r) { return { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) }; });
+              sortRecords();
+            }
+          } catch (e) { /* storage unavailable: run in-memory */ }
+        }
+        function save() {
+          try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+        }
+        function sortRecords() {
+          var seen = {};
+          state.records = state.records.filter(function (r) {
+            if (seen[r.date]) return false;
+            seen[r.date] = true;
+            return true;
+          }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+        }
+
+        /* ---------- date helpers ---------- */
+        function isDateStr(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); }
+        function parseDate(s) {
+          var p = s.split("-");
+          return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        }
+        function fmtDate(d) {
+          function p(n) { return (n < 10 ? "0" : "") + n; }
+          return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+        }
+        function todayStr() { return fmtDate(new Date()); }
+        function addDays(s, n) { var d = parseDate(s); d.setDate(d.getDate() + n); return fmtDate(d); }
+        function diffDays(a, b) { return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+        var WDAY = ["日", "月", "火", "水", "木", "金", "土"];
+        function md(s) { var d = parseDate(s); return (d.getMonth() + 1) + "月" + d.getDate() + "日"; }
+        function mdw(s) { var d = parseDate(s); return md(s) + "（" + WDAY[d.getDay()] + "）"; }
+        function ym(s) { var d = parseDate(s); return d.getFullYear() + "年" + (d.getMonth() + 1) + "月"; }
+        function num(n) { return Number(n).toLocaleString("ja-JP"); }
+        function esc(s) {
+          return String(s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        /* ---------- derived data ---------- */
+        function increments() {
+          var out = [];
+          for (var i = 1; i < state.records.length; i++) {
+            var prev = state.records[i - 1], cur = state.records[i];
+            out.push({
+              date: cur.date, prevDate: prev.date,
+              days: Math.max(1, diffDays(prev.date, cur.date)),
+              value: cur.total - prev.total
+            });
+          }
+          return out;
+        }
+        function rangeBounds() {
+          var recs = state.records;
+          if (!recs.length) return null;
+          var last = recs[recs.length - 1].date;
+          if (period === "all") return { from: recs[0].date, to: last };
+          if (period === "custom") {
+            var f = document.getElementById("fromDate").value || recs[0].date;
+            var t = document.getElementById("toDate").value || last;
+            return f <= t ? { from: f, to: t } : { from: t, to: f };
+          }
+          var days = parseInt(period, 10);
+          return { from: addDays(last, -(days - 1)), to: last };
+        }
+        function mondayOf(s) {
+          var d = parseDate(s);
+          var off = (d.getDay() + 6) % 7;
+          d.setDate(d.getDate() - off);
+          return fmtDate(d);
+        }
+        function buildBars(incs) {
+          if (agg === "day") {
+            return incs.map(function (it) {
+              return {
+                key: "d:" + it.date,
+                label: md(it.date),
+                detail: mdw(it.date),
+                note: it.days > 1 ? it.days + "日分まとめて" : "",
+                value: it.value
+              };
+            });
+          }
+          var map = {}, order = [];
+          incs.forEach(function (it) {
+            var key, label, detail;
+            if (agg === "week") {
+              var mon = mondayOf(it.date);
+              key = "w:" + mon;
+              label = md(mon);
+              detail = md(mon) + "〜" + md(addDays(mon, 6));
+            } else {
+              key = "m:" + it.date.slice(0, 7);
+              label = ym(it.date);
+              detail = ym(it.date);
+            }
+            if (!map[key]) { map[key] = { key: key, label: label, detail: detail, note: "", value: 0 }; order.push(key); }
+            map[key].value += it.value;
+          });
+          return order.map(function (k) { return map[k]; });
+        }
+
+        /* ---------- SVG charts ---------- */
+        var NS = "http://www.w3.org/2000/svg";
+        function el(tag, attrs) {
+          var e = document.createElementNS(NS, tag);
+          for (var k in attrs) e.setAttribute(k, attrs[k]);
+          return e;
+        }
+        function textEl(x, y, str, cls, anchor) {
+          var t = el("text", { x: x, y: y, "class": cls || "axis", "text-anchor": anchor || "middle" });
+          t.textContent = str;
+          return t;
+        }
+        var W = 720, H = 250, PL = 56, PR = 12, PT = 16, PB = 30;
+        function plotW() { return W - PL - PR; }
+        function plotH() { return H - PT - PB; }
+
+        function renderTrend(pts) {
+          var box = document.getElementById("trendBox");
+          box.innerHTML = "";
+          if (pts.length < 2) {
+            box.innerHTML = '<p class="empty-note">記録が2件以上になると、推移グラフが出ます。</p>';
+            return;
+          }
+          var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "合計いいね数の推移グラフ" });
+          var minT = Infinity, maxT = -Infinity, minD = pts[0].date, maxD = pts[pts.length - 1].date;
+          pts.forEach(function (p) { if (p.total < minT) minT = p.total; if (p.total > maxT) maxT = p.total; });
+          var span = Math.max(10, maxT - minT);
+          var yMin = Math.max(0, Math.floor(minT - span * 0.12));
+          var yMax = Math.ceil(maxT + span * 0.12);
+          var totalDays = Math.max(1, diffDays(minD, maxD));
+          function X(d) { return PL + (diffDays(minD, d) / totalDays) * plotW(); }
+          function Y(v) { return PT + (1 - (v - yMin) / (yMax - yMin)) * plotH(); }
+          // gridlines + y labels (3 steps)
+          for (var i = 0; i <= 2; i++) {
+            var v = yMin + (yMax - yMin) * i / 2;
+            var y = Y(v);
+            svg.appendChild(el("line", { x1: PL, x2: W - PR, y1: y, y2: y, "class": "grid" }));
+            svg.appendChild(textEl(PL - 6, y + 4, num(Math.round(v)), "axis", "end"));
+          }
+          // goal line
+          if (state.goal >= yMin && state.goal <= yMax) {
+            var gy = Y(state.goal);
+            svg.appendChild(el("line", { x1: PL, x2: W - PR, y1: gy, y2: gy, "class": "goalline" }));
+            svg.appendChild(textEl(W - PR, gy - 5, "目標 " + num(state.goal), "goallabel", "end"));
+          }
+          // area + line
+          var line = "", area = "";
+          pts.forEach(function (p, i) {
+            var x = X(p.date), y = Y(p.total);
+            line += (i === 0 ? "M" : "L") + x.toFixed(1) + "," + y.toFixed(1) + " ";
+            area += (i === 0 ? "M" + x.toFixed(1) + "," + (PT + plotH()) + " L" : "L") + x.toFixed(1) + "," + y.toFixed(1) + " ";
+          });
+          area += "L" + X(maxD).toFixed(1) + "," + (PT + plotH()) + " Z";
+          var ap = el("path", { d: area, fill: "var(--accent)", opacity: "0.12" });
+          svg.appendChild(ap);
+          svg.appendChild(el("path", { d: line, fill: "none", stroke: "var(--accent)", "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+          var lastP = pts[pts.length - 1];
+          svg.appendChild(el("circle", { cx: X(lastP.date), cy: Y(lastP.total), r: 4.5, fill: "var(--accent)" }));
+          // x labels
+          svg.appendChild(textEl(PL, H - 8, md(minD), "axis", "start"));
+          svg.appendChild(textEl(W - PR, H - 8, md(maxD), "axis", "end"));
+          box.appendChild(svg);
+        }
+
+        var currentBars = [];
+        function renderBars(bars) {
+          currentBars = bars;
+          var box = document.getElementById("barBox");
+          box.innerHTML = "";
+          if (!bars.length) {
+            box.innerHTML = '<p class="empty-note">この期間には、増え方の分かる記録がまだありません。</p>';
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+            return;
+          }
+          var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "もらえたいいね数の棒グラフ" });
+          var maxV = 0;
+          bars.forEach(function (b) { if (b.value > maxV) maxV = b.value; });
+          maxV = Math.max(10, Math.ceil(maxV * 1.1));
+          function Y(v) { return PT + (1 - v / maxV) * plotH(); }
+          for (var i = 0; i <= 2; i++) {
+            var v = maxV * i / 2, y = Y(v);
+            svg.appendChild(el("line", { x1: PL, x2: W - PR, y1: y, y2: y, "class": "grid" }));
+            svg.appendChild(textEl(PL - 6, y + 4, num(Math.round(v)), "axis", "end"));
+          }
+          var slot = plotW() / bars.length;
+          var bw = Math.max(2, slot * 0.68);
+          bars.forEach(function (b, idx) {
+            var x = PL + slot * idx + (slot - bw) / 2;
+            var h = Math.max(b.value > 0 ? 2 : 0, (b.value / maxV) * plotH());
+            var r = el("rect", {
+              x: x.toFixed(1), y: (PT + plotH() - h).toFixed(1),
+              width: bw.toFixed(1), height: h.toFixed(1), rx: Math.min(3, bw / 2),
+              fill: b.key === selKey ? "var(--accent-deep)" : "var(--accent)",
+              opacity: b.key === selKey ? "1" : "0.78",
+              tabindex: "0", role: "button", "data-idx": idx,
+              "aria-label": b.detail + " +" + num(b.value),
+              style: "cursor:pointer"
+            });
+            r.addEventListener("click", function () { selectBar(idx); });
+            r.addEventListener("keydown", function (ev) {
+              if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectBar(idx); }
+            });
+            svg.appendChild(r);
+          });
+          // x labels: up to 5 evenly spaced
+          var step = Math.max(1, Math.ceil(bars.length / 5));
+          bars.forEach(function (b, idx) {
+            if (idx % step !== 0 && idx !== bars.length - 1) return;
+            var cx = PL + slot * idx + slot / 2;
+            var anchor = idx === 0 ? "start" : (idx === bars.length - 1 ? "end" : "middle");
+            var lx = idx === 0 ? PL : (idx === bars.length - 1 ? W - PR : cx);
+            svg.appendChild(textEl(lx, H - 8, agg === "month" ? b.label.replace("年", "/").replace("月", "") : b.label, "axis", anchor));
+          });
+          box.appendChild(svg);
+          // restore selection detail if still present
+          var found = -1;
+          bars.forEach(function (b, idx) { if (b.key === selKey) found = idx; });
+          if (found >= 0) {
+            showBarDetail(bars[found]);
+          } else {
+            selKey = null;
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+          }
+        }
+        function selectBar(idx) {
+          var b = currentBars[idx];
+          if (!b) return;
+          selKey = b.key;
+          renderBars(currentBars);
+          showBarDetail(b);
+        }
+        function showBarDetail(b) {
+          var d = document.getElementById("barDetail");
+          d.innerHTML = "";
+          var s1 = document.createElement("span");
+          s1.textContent = b.detail + (b.note ? "（" + b.note + "）" : "");
+          var s2 = document.createElement("b");
+          s2.className = "num";
+          s2.textContent = "+" + num(b.value);
+          var s3 = document.createElement("span");
+          s3.textContent = "いいね";
+          d.appendChild(s1); d.appendChild(s2); d.appendChild(s3);
+        }
+
+        /* ---------- renders ---------- */
+        function renderStatus() {
+          var body = document.getElementById("statusBody");
+          document.getElementById("introCard").hidden = state.records.length > 0;
+          var recs = state.records;
+          if (!recs.length) {
+            body.innerHTML = '<p class="empty-note">まだ記録がありません。下の「記録する」から最初の記録を入れてみてください。</p>';
+            return;
+          }
+          var last = recs[recs.length - 1];
+          var goal = state.goal;
+          var pct = Math.min(100, Math.floor(last.total / goal * 1000) / 10);
+          var remain = goal - last.total;
+          var html = "";
+          html += '<div class="status-top"><span class="who">' +
+            (state.name ? "「" + esc(state.name) + "」のいいね数" : "あなたの アイミーのいいね数") +
+            '</span></div>';
+          html += '<div class="total-big num">' + num(last.total) + '<small>いいね（' + mdw(last.date) + '時点）</small></div>';
+          html += '<div class="progress-wrap"><div class="progress-track"><div class="progress-fill" style="width:' + pct + '%"></div></div>';
+          html += '<div class="progress-meta"><span>目標 <b class="num">' + num(goal) + '</b> まで ' +
+            (remain > 0 ? 'あと <b class="num">' + num(remain) + '</b>' : '<span class="goal-done">目標達成！おめでとうございます</span>') +
+            '</span><span class="num">' + pct + '%</span></div></div>';
+
+          if (recs.length >= 2) {
+            var prev = recs[recs.length - 2];
+            var inc = last.total - prev.total;
+            var gap = Math.max(1, diffDays(prev.date, last.date));
+            var isToday = last.date === todayStr();
+            html += '<div class="delta-box"><span class="fromto">' + md(prev.date) +
+              ' <b class="num">' + num(prev.total) + '</b> → ' + md(last.date) +
+              ' <b class="num">' + num(last.total) + '</b></span>' +
+              '<span class="delta-big num">+' + num(inc) + '<small> ' +
+              (isToday ? "今日もらえた分" : "前回からの増分") +
+              (gap > 1 ? "（" + gap + "日分・1日あたり約 +" + num(Math.round(inc / gap)) + "）" : "") +
+              '</small></span></div>';
+          }
+
+          // chips
+          var chips = '<div class="stat-row">';
+          chips += '<span class="stat-chip">記録 <b class="num">' + recs.length + '</b> 件</span>';
+          if (state.startDate && isDateStr(state.startDate)) {
+            var days = diffDays(state.startDate, last.date) + 1;
+            if (days > 0) chips += '<span class="stat-chip">始めてから <b class="num">' + num(days) + '</b> 日</span>';
+          }
+          if (recs.length >= 2) {
+            var spanD = Math.max(1, diffDays(recs[0].date, last.date));
+            var avg = (last.total - recs[0].total) / spanD;
+            chips += '<span class="stat-chip">全期間の1日平均 <b class="num">+' + (Math.round(avg * 10) / 10) + '</b></span>';
+          }
+          chips += '</div>';
+          html += chips;
+
+          // forecast / required pace
+          var notes = [];
+          if (remain > 0) {
+            var incs = increments();
+            var winStart = addDays(last.date, -29);
+            var sum = 0;
+            incs.forEach(function (it) { if (it.date > winStart && it.date <= last.date) sum += it.value; });
+            var denom = Math.max(1, diffDays(recs[0].date > winStart ? recs[0].date : winStart, last.date));
+            var pace = sum / denom;
+            if (pace > 0) {
+              var eta = addDays(todayStr(), Math.ceil(remain / pace));
+              notes.push('直近のペース（1日平均 <b class="num">+' + (Math.round(pace * 10) / 10) + '</b>）だと、<b>' + mdw(eta) + '</b> ごろ目標達成の見込みです。');
+            }
+            if (state.goalDate && isDateStr(state.goalDate)) {
+              var left = diffDays(todayStr(), state.goalDate);
+              if (left > 0) {
+                notes.push('目標日（' + mdw(state.goalDate) + '）まであと <b class="num">' + left + '</b> 日。1日あたり約 <b class="num">+' + num(Math.ceil(remain / left)) + '</b> ペースが必要です。');
+              } else if (left === 0) {
+                notes.push('今日が目標日です。あと <b class="num">' + num(remain) + '</b>！');
+              } else {
+                notes.push('目標日（' + mdw(state.goalDate) + '）は過ぎています。設定で目標を見直せます。');
+              }
+            }
+          }
+          if (notes.length) html += '<p class="forecast">' + notes.join("<br />") + '</p>';
+          body.innerHTML = html;
+        }
+
+        function renderCharts() {
+          var stats = document.getElementById("chartStats");
+          var recs = state.records;
+          if (recs.length < 2) {
+            stats.innerHTML = "";
+            document.getElementById("trendBox").innerHTML = '<p class="empty-note">記録が2件以上になると、推移グラフが出ます。</p>';
+            document.getElementById("barBox").innerHTML = '<p class="empty-note">記録が2件以上になると、棒グラフが出ます。</p>';
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+            return;
+          }
+          var b = rangeBounds();
+          var inRange = recs.filter(function (r) { return r.date >= b.from && r.date <= b.to; });
+          var baseline = null;
+          for (var i = recs.length - 1; i >= 0; i--) { if (recs[i].date < b.from) { baseline = recs[i]; break; } }
+          if (!inRange.length) {
+            stats.innerHTML = '<span class="stat-chip">この期間の記録はありません</span>';
+            document.getElementById("trendBox").innerHTML = '<p class="empty-note">この期間の記録はありません。期間を変えてみてください。</p>';
+            document.getElementById("barBox").innerHTML = "";
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+            return;
+          }
+          // trend points (anchor at baseline total on the range start)
+          var pts = [];
+          if (baseline) pts.push({ date: b.from, total: baseline.total });
+          inRange.forEach(function (r) { pts.push({ date: r.date, total: r.total }); });
+          if (pts.length < 2) {
+            document.getElementById("trendBox").innerHTML = '<p class="empty-note">この期間の記録は1件だけです。もう1件たまると推移グラフが出ます。</p>';
+          } else {
+            renderTrend(pts);
+          }
+          // stats
+          var startTotal = baseline ? baseline.total : inRange[0].total;
+          var increase = inRange[inRange.length - 1].total - startTotal;
+          var spanDays = Math.max(1, diffDays(baseline ? baseline.date : inRange[0].date, inRange[inRange.length - 1].date));
+          var incsIn = increments().filter(function (it) { return it.date >= b.from && it.date <= b.to; });
+          var best = null;
+          incsIn.forEach(function (it) { if (!best || it.value > best.value) best = it; });
+          var s = "";
+          s += '<span class="stat-chip">期間の増加 <b class="num">+' + num(increase) + '</b></span>';
+          s += '<span class="stat-chip">1日平均 <b class="num">+' + (Math.round(increase / spanDays * 10) / 10) + '</b></span>';
+          if (best) s += '<span class="stat-chip">ベスト ' + md(best.date) + ' <b class="num">+' + num(best.value) + '</b></span>';
+          s += '<span class="stat-chip">記録 <b class="num">' + inRange.length + '</b> 件</span>';
+          stats.innerHTML = s;
+          renderBars(buildBars(incsIn));
+        }
+
+        function renderRecent() {
+          var list = document.getElementById("recentList");
+          var incs = increments().slice(-7).reverse();
+          document.getElementById("recentEmpty").style.display = incs.length ? "none" : "";
+          list.innerHTML = incs.map(function (it) {
+            return '<li><span class="d">' + mdw(it.date) + '</span>' +
+              (it.days > 1 ? '<span class="per">' + it.days + '日分・1日あたり約 +' + num(Math.round(it.value / it.days)) + '</span>' : '') +
+              '<span class="v num">+' + num(it.value) + '</span></li>';
+          }).join("");
+        }
+
+        function renderList() {
+          var list = document.getElementById("recList");
+          var recs = state.records;
+          document.getElementById("listEmpty").style.display = recs.length ? "none" : "";
+          var html = "";
+          for (var i = recs.length - 1; i >= 0; i--) {
+            var r = recs[i];
+            var incTxt = "";
+            if (i > 0) {
+              var d = r.total - recs[i - 1].total;
+              incTxt = '<span class="inc num">' + (d >= 0 ? "+" : "") + num(d) + '</span>';
+            }
+            html += '<li><span class="d">' + mdw(r.date) + '</span>' +
+              '<span class="t num">' + num(r.total) + '</span>' + incTxt +
+              '<span class="ops">' +
+              '<button type="button" class="mini" data-edit="' + r.date + '">編集</button>' +
+              '<button type="button" class="mini del" data-del="' + r.date + '">削除</button>' +
+              '</span></li>';
+          }
+          list.innerHTML = html;
+        }
+
+        function renderSettings() {
+          document.getElementById("setName").value = state.name;
+          document.getElementById("setGoal").value = state.goal;
+          document.getElementById("setGoalDate").value = state.goalDate;
+          document.getElementById("setStartDate").value = state.startDate;
+        }
+        function renderAll() { renderStatus(); renderCharts(); renderRecent(); renderList(); }
+
+        /* ---------- messages ---------- */
+        function showMsg(id, text, isErr) {
+          var m = document.getElementById(id);
+          m.textContent = text;
+          m.className = "msg" + (isErr ? " err" : "");
+          if (text) setTimeout(function () { if (m.textContent === text) m.textContent = ""; }, 5000);
+        }
+
+        /* ---------- add / edit ---------- */
+        var addForm = document.getElementById("addForm");
+        var inDate = document.getElementById("inDate");
+        var inTotal = document.getElementById("inTotal");
+        inDate.value = todayStr();
+        inDate.max = todayStr();
+
+        function stopEdit() {
+          editingDate = null;
+          document.getElementById("addTitle").textContent = "記録する";
+          document.getElementById("addBtn").textContent = "記録する";
+          document.getElementById("cancelEditBtn").hidden = true;
+          inDate.value = todayStr();
+          inTotal.value = "";
+        }
+        document.getElementById("cancelEditBtn").addEventListener("click", stopEdit);
+
+        addForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var date = inDate.value;
+          var total = inTotal.value === "" ? NaN : Math.floor(Number(inTotal.value));
+          if (!isDateStr(date)) { showMsg("addMsg", "日付を選んでください。", true); return; }
+          if (!isFinite(total) || total < 0) { showMsg("addMsg", "合計いいね数を0以上の数字で入れてください。", true); return; }
+          var existed = state.records.some(function (r) { return r.date === date; });
+          if (editingDate && editingDate !== date) {
+            state.records = state.records.filter(function (r) { return r.date !== editingDate; });
+          }
+          state.records = state.records.filter(function (r) { return r.date !== date; });
+          state.records.push({ date: date, total: total });
+          sortRecords();
+          save();
+          var wasEdit = !!editingDate;
+          stopEdit();
+          renderAll();
+          showMsg("addMsg", wasEdit || existed ? md(date) + "の記録を更新しました。" : md(date) + "の記録を追加しました。");
+        });
+
+        document.getElementById("recList").addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!(t instanceof HTMLElement)) return;
+          var editDate = t.getAttribute("data-edit");
+          var delDate = t.getAttribute("data-del");
+          if (editDate) {
+            var rec = state.records.filter(function (r) { return r.date === editDate; })[0];
+            if (!rec) return;
+            editingDate = editDate;
+            inDate.value = rec.date;
+            inTotal.value = rec.total;
+            document.getElementById("addTitle").textContent = "記録を編集";
+            document.getElementById("addBtn").textContent = "更新する";
+            document.getElementById("cancelEditBtn").hidden = false;
+            inTotal.focus();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else if (delDate) {
+            if (t.getAttribute("data-armed") === "1") {
+              state.records = state.records.filter(function (r) { return r.date !== delDate; });
+              if (editingDate === delDate) stopEdit();
+              save();
+              renderAll();
+            } else {
+              t.setAttribute("data-armed", "1");
+              t.textContent = "本当に消す？";
+              t.classList.add("confirm");
+              setTimeout(function () {
+                t.removeAttribute("data-armed");
+                t.textContent = "削除";
+                t.classList.remove("confirm");
+              }, 3000);
+            }
+          }
+        });
+
+        /* ---------- period / aggregation controls ---------- */
+        document.getElementById("periodChips").addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!(t instanceof HTMLElement) || !t.getAttribute("data-period")) return;
+          period = t.getAttribute("data-period");
+          var chips = this.querySelectorAll(".chip");
+          chips.forEach(function (c) { c.setAttribute("aria-pressed", c === t ? "true" : "false"); });
+          var custom = document.getElementById("customRange");
+          if (period === "custom") {
+            custom.classList.add("open");
+            var b = rangeBoundsAll();
+            if (b) {
+              var f = document.getElementById("fromDate"), tt = document.getElementById("toDate");
+              if (!f.value) f.value = b.from;
+              if (!tt.value) tt.value = b.to;
+            }
+          } else {
+            custom.classList.remove("open");
+          }
+          selKey = null;
+          renderCharts();
+        });
+        function rangeBoundsAll() {
+          var recs = state.records;
+          if (!recs.length) return null;
+          return { from: recs[0].date, to: recs[recs.length - 1].date };
+        }
+        document.getElementById("applyRangeBtn").addEventListener("click", function () {
+          selKey = null;
+          renderCharts();
+        });
+        document.getElementById("aggSeg").addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!(t instanceof HTMLElement) || !t.getAttribute("data-agg")) return;
+          agg = t.getAttribute("data-agg");
+          this.querySelectorAll("button").forEach(function (b2) {
+            b2.setAttribute("aria-pressed", b2 === t ? "true" : "false");
+          });
+          selKey = null;
+          renderCharts();
+        });
+
+        /* ---------- settings ---------- */
+        document.getElementById("settingsForm").addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          state.name = document.getElementById("setName").value.trim();
+          var g = Math.floor(Number(document.getElementById("setGoal").value));
+          if (isFinite(g) && g > 0) state.goal = g;
+          state.goalDate = document.getElementById("setGoalDate").value || "";
+          state.startDate = document.getElementById("setStartDate").value || "";
+          save();
+          renderAll();
+          showMsg("setMsg", "設定を保存しました。");
+        });
+
+        /* ---------- data management ---------- */
+        document.getElementById("exportBtn").addEventListener("click", function () {
+          var payload = {
+            app: "aimy-iine-tracker",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            name: state.name, goal: state.goal, goalDate: state.goalDate,
+            startDate: state.startDate, records: state.records
+          };
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "aimy-iine-tracker-" + todayStr() + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          showMsg("dataMsg", "データを書き出しました。");
+        });
+
+        var importConfirmBtn = document.createElement("button");
+        importConfirmBtn.type = "button";
+        importConfirmBtn.className = "btn danger";
+        importConfirmBtn.textContent = "今の記録と置き換えて読み込む";
+        importConfirmBtn.hidden = true;
+        importConfirmBtn.addEventListener("click", function () {
+          if (!pendingImport) return;
+          state = pendingImport;
+          pendingImport = null;
+          importConfirmBtn.hidden = true;
+          stopEdit();
+          save();
+          renderSettings();
+          renderAll();
+          inDate.value = todayStr();
+          showMsg("dataMsg", "データを読み込みました。");
+        });
+        document.getElementById("wipeBtn").parentNode.appendChild(importConfirmBtn);
+
+        document.getElementById("importFile").addEventListener("change", function (ev) {
+          var file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var d = JSON.parse(String(reader.result));
+              if (!d || !Array.isArray(d.records)) throw new Error("bad");
+              var cleaned = {
+                name: typeof d.name === "string" ? d.name : "",
+                goal: Number(d.goal) > 0 ? Math.floor(Number(d.goal)) : 10000,
+                goalDate: typeof d.goalDate === "string" && isDateStr(d.goalDate) ? d.goalDate : "",
+                startDate: typeof d.startDate === "string" && isDateStr(d.startDate) ? d.startDate : "",
+                records: d.records
+                  .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
+                  .map(function (r) { return { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) }; })
+              };
+              if (!cleaned.records.length) throw new Error("empty");
+              pendingImport = cleaned;
+              importConfirmBtn.hidden = false;
+              showMsg("dataMsg", cleaned.records.length + "件の記録が入ったファイルです。読み込むと今の記録は置き換わります。よければボタンを押してください。", true);
+            } catch (e) {
+              pendingImport = null;
+              importConfirmBtn.hidden = true;
+              showMsg("dataMsg", "そのファイルは読み込めませんでした。書き出したJSONファイルを選んでください。", true);
+            }
+            ev.target.value = "";
+          };
+          reader.readAsText(file);
+        });
+
+        var wipeBtn = document.getElementById("wipeBtn");
+        wipeBtn.addEventListener("click", function () {
+          if (wipeBtn.getAttribute("data-armed") === "1") {
+            state.records = [];
+            save();
+            stopEdit();
+            selKey = null;
+            renderAll();
+            wipeBtn.removeAttribute("data-armed");
+            wipeBtn.textContent = "記録をすべて消す";
+            wipeBtn.className = "btn ghost";
+            showMsg("dataMsg", "記録をすべて消しました。");
+          } else {
+            wipeBtn.setAttribute("data-armed", "1");
+            wipeBtn.textContent = "本当にすべて消しますか？";
+            wipeBtn.className = "btn danger";
+            setTimeout(function () {
+              wipeBtn.removeAttribute("data-armed");
+              wipeBtn.textContent = "記録をすべて消す";
+              wipeBtn.className = "btn ghost";
+            }, 4000);
+          }
+        });
+
+        /* ---------- init ---------- */
+        load();
+        renderSettings();
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>

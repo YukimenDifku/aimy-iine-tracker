@@ -314,7 +314,7 @@
               <img id="imgPreview" alt="添付画像のプレビュー" />
               <div>
                 <button type="button" class="mini del" id="removeImgBtn">画像を外す</button>
-                <p class="img-note">保存時に自動で小さくして、このブラウザの中に一緒に保存されます。</p>
+                <p class="img-note">保存時に自動で少し小さくして、ブラウザの大きな保存場所に保存されます。たくさん付けても大丈夫です。</p>
               </div>
             </div>
           </div>
@@ -452,7 +452,8 @@
       <!-- データ管理 -->
       <section class="card">
         <h2>データの管理</h2>
-        <p class="empty-note">記録はこのブラウザの中にだけ保存されます（付けた画像も一緒です）。別の端末で続きを使いたいときや、万が一に備えて、ときどき書き出しておくのがおすすめです。書き出しファイルには画像も含まれます。</p>
+        <p class="empty-note">記録はこのブラウザの中にだけ保存されます。画像はブラウザの大きな保存場所（IndexedDB）に保存されるので、数百枚付けても余裕があります。別の端末で続きを使いたいときや、万が一に備えて、ときどき書き出しておくのがおすすめです。書き出しファイルには画像も含まれます。</p>
+        <p class="empty-note" id="storageInfo"></p>
         <div class="danger-zone">
           <button type="button" class="btn sub" id="exportBtn">データを書き出す（JSON）</button>
           <label class="f" style="font-weight:700;">データを読み込む
@@ -480,6 +481,97 @@
         "use strict";
         var KEY = "aimy-iine-tracker-minna-v1";
 
+        /* ---------- image store (IndexedDB: much larger than localStorage) ---------- */
+        var IMG_DB = "aimy-iine-tracker-images-v1";
+        var imgStore = {};        // date -> data URL, mirrored in IndexedDB
+        var legacyImages = {};    // images found in old localStorage data, migrated on init
+        var idbAvailable = true;
+        var dbPromise = null;
+        function openDB() {
+          if (dbPromise) return dbPromise;
+          dbPromise = new Promise(function (resolve, reject) {
+            if (!("indexedDB" in window)) { reject(new Error("no-indexeddb")); return; }
+            var req = indexedDB.open(IMG_DB, 1);
+            req.onupgradeneeded = function () {
+              if (!req.result.objectStoreNames.contains("images")) req.result.createObjectStore("images");
+            };
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { reject(req.error); };
+          });
+          return dbPromise;
+        }
+        function idbWrite(fn) {
+          return openDB().then(function (db) {
+            return new Promise(function (resolve, reject) {
+              var tx = db.transaction("images", "readwrite");
+              fn(tx.objectStore("images"));
+              tx.oncomplete = function () { resolve(); };
+              tx.onerror = function () { reject(tx.error); };
+              tx.onabort = function () { reject(tx.error); };
+            });
+          });
+        }
+        function idbPut(date, data) {
+          return idbWrite(function (s) { s.put(data, date); });
+        }
+        function idbDelete(date) {
+          return idbWrite(function (s) { s.delete(date); });
+        }
+        function idbClear() {
+          return idbWrite(function (s) { s.clear(); });
+        }
+        function idbGetAll() {
+          return openDB().then(function (db) {
+            return new Promise(function (resolve, reject) {
+              var out = {};
+              var tx = db.transaction("images", "readonly");
+              var req = tx.objectStore("images").openCursor();
+              req.onsuccess = function () {
+                var cur = req.result;
+                if (cur) { out[cur.key] = cur.value; cur.continue(); }
+                else resolve(out);
+              };
+              req.onerror = function () { reject(req.error); };
+            });
+          });
+        }
+        // Set (or clear, with null) the image for a date: memory + IndexedDB.
+        function setRecImg(date, data) {
+          if (data) {
+            imgStore[date] = data;
+            if (idbAvailable) idbPut(date, data).catch(function () { /* stays in memory this session */ });
+          } else {
+            delete imgStore[date];
+            if (idbAvailable) idbDelete(date).catch(function () {});
+          }
+        }
+        function syncAllImagesToDB() {
+          if (!idbAvailable) return;
+          idbClear().then(function () {
+            var jobs = Object.keys(imgStore).map(function (d) { return idbPut(d, imgStore[d]); });
+            return Promise.all(jobs);
+          }).catch(function () {});
+        }
+        function initImages() {
+          return idbGetAll().then(function (all) {
+            imgStore = all || {};
+            var jobs = [];
+            Object.keys(legacyImages).forEach(function (d) {
+              if (!imgStore[d]) { imgStore[d] = legacyImages[d]; jobs.push(idbPut(d, legacyImages[d])); }
+            });
+            legacyImages = {};
+            state.records.forEach(function (r) { r.hasImage = !!imgStore[r.date]; });
+            return Promise.all(jobs).then(function () { save(); });
+          }).catch(function () {
+            // IndexedDB unavailable: fall back to keeping images in localStorage.
+            idbAvailable = false;
+            imgStore = legacyImages;
+            legacyImages = {};
+            state.records.forEach(function (r) { r.hasImage = !!imgStore[r.date]; });
+            save();
+          });
+        }
+
         /* ---------- state ---------- */
         var state = { name: "", goal: 10000, goalDate: "", startDate: "", records: [], onboarded: false };
         var period = "all";       // all | 7 | 30 | 90 | 180 | custom
@@ -487,6 +579,7 @@
         var selKey = null;        // selected bar key
         var editingDate = null;   // date being edited, or null
         var pendingImport = null; // parsed import data awaiting confirm
+        var pendingImportImages = null; // date -> data URL from the import file
 
         function load() {
           try {
@@ -502,7 +595,8 @@
                 .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
                 .map(function (r) {
                   var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
-                  if (isImageData(r.image)) rec.image = r.image;
+                  if (isImageData(r.image)) { legacyImages[r.date] = r.image; rec.hasImage = true; }
+                  else if (r.hasImage) rec.hasImage = true;
                   var ps = cleanParts(r.parts);
                   if (ps) rec.parts = ps;
                   return rec;
@@ -513,8 +607,24 @@
           } catch (e) { /* storage unavailable: run in-memory */ }
         }
         function save() {
-          try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
-          catch (e) { return false; }
+          try {
+            var toSave = state;
+            if (!idbAvailable) {
+              // Fallback only: embed images in localStorage like the old version.
+              toSave = {
+                name: state.name, goal: state.goal, goalDate: state.goalDate,
+                startDate: state.startDate, onboarded: state.onboarded,
+                records: state.records.map(function (r) {
+                  var c = { date: r.date, total: r.total };
+                  if (r.parts) c.parts = r.parts;
+                  if (imgStore[r.date]) c.image = imgStore[r.date];
+                  return c;
+                })
+              };
+            }
+            localStorage.setItem(KEY, JSON.stringify(toSave));
+            return true;
+          } catch (e) { return false; }
         }
         function sortRecords() {
           var seen = {};
@@ -919,7 +1029,7 @@
               incTxt = '<span class="inc num">' + (d >= 0 ? "+" : "") + num(d) + '</span>';
             }
             html += '<li>' +
-              (r.image ? '<img class="rec-thumb" data-view="' + r.date + '" src="' + r.image + '" alt="' + mdw(r.date) + 'の画像" loading="lazy" />' : '') +
+              (r.hasImage && imgStore[r.date] ? '<img class="rec-thumb" data-view="' + r.date + '" src="' + imgStore[r.date] + '" alt="' + mdw(r.date) + 'の画像" loading="lazy" />' : '') +
               '<span class="d">' + mdw(r.date) + '</span>' +
               '<span class="t num">' + num(r.total) + '</span>' + incTxt +
               (r.parts && r.parts.length ? '<span class="parts num">' + r.parts.join("・") + '（' + r.parts.length + '枚）</span>' : '') +
@@ -947,7 +1057,26 @@
             document.getElementById("introCard").hidden = true;
           }
         }
-        function renderAll() { renderGuide(); renderStatus(); renderCharts(); renderRecent(); renderList(); updateBulkBaseUI(); renderBulkSession(); }
+        function updateStorageInfo() {
+          var elx = document.getElementById("storageInfo");
+          if (!elx) return;
+          var dates = Object.keys(imgStore);
+          if (!dates.length) { elx.textContent = ""; return; }
+          var bytes = 0;
+          dates.forEach(function (d) { bytes += Math.round(String(imgStore[d]).length * 3 / 4); });
+          var mb = bytes / 1048576;
+          var sizeTxt = mb >= 1 ? (Math.round(mb * 10) / 10) + "MB" : Math.max(1, Math.round(bytes / 1024)) + "KB";
+          elx.textContent = "保存中の画像： " + dates.length + "枚（約" + sizeTxt + "）。画像は大きな保存場所に分けて保存されるので、まだまだ追加できます。";
+          if (navigator.storage && navigator.storage.estimate) {
+            navigator.storage.estimate().then(function (est) {
+              if (est && est.quota > 0) {
+                var free = Math.max(0, est.quota - (est.usage || 0)) / 1073741824;
+                elx.textContent = "保存中の画像： " + dates.length + "枚（約" + sizeTxt + "）。この端末の空き容量の目安は約 " + (Math.round(free * 10) / 10) + "GB あります。";
+              }
+            }).catch(function () {});
+          }
+        }
+        function renderAll() { renderGuide(); renderStatus(); renderCharts(); renderRecent(); renderList(); updateBulkBaseUI(); renderBulkSession(); updateStorageInfo(); }
 
         /* ---------- messages ---------- */
         function showMsg(id, text, isErr) {
@@ -985,7 +1114,7 @@
           var img = new Image();
           img.onload = function () {
             URL.revokeObjectURL(url);
-            var maxSide = 900;
+            var maxSide = 1200;
             var scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
             var canvas = document.createElement("canvas");
             canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
@@ -995,7 +1124,7 @@
             ctx.fillRect(0, 0, canvas.width, canvas.height);
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             try {
-              currentImage = canvas.toDataURL("image/jpeg", 0.82);
+              currentImage = canvas.toDataURL("image/jpeg", 0.85);
             } catch (e) {
               showMsg("addMsg", "その画像は読み込めませんでした。", true);
               return;
@@ -1039,24 +1168,29 @@
           if (!isFinite(total) || total < 0) { showMsg("addMsg", "合計いいね数を0以上の数字で入れてください。", true); return; }
           var existed = state.records.some(function (r) { return r.date === date; });
           var prevRecForDate = state.records.filter(function (r) { return r.date === date; })[0];
+          // Decide the image for the saved record: a newly picked one wins;
+          // overwriting a day without picking one keeps that day's image;
+          // while editing, no image means it was removed.
+          var finalImage = currentImage;
+          if (!finalImage && !editingDate && prevRecForDate && imgStore[prevRecForDate.date]) {
+            finalImage = imgStore[prevRecForDate.date];
+          }
           if (editingDate && editingDate !== date) {
             state.records = state.records.filter(function (r) { return r.date !== editingDate; });
+            setRecImg(editingDate, null);
           }
           state.records = state.records.filter(function (r) { return r.date !== date; });
           var newRec = { date: date, total: total };
-          if (currentImage) {
-            newRec.image = currentImage;
-          } else if (!editingDate) {
-            if (prevRecForDate && prevRecForDate.image) newRec.image = prevRecForDate.image;
-          }
+          if (finalImage) newRec.hasImage = true;
           state.records.push(newRec);
           sortRecords();
+          setRecImg(date, finalImage || null);
           var savedOk = save();
           var wasEdit = !!editingDate;
           stopEdit();
           renderAll();
           showMsg("addMsg", wasEdit || existed ? md(date) + "の記録を更新しました。" : md(date) + "の記録を追加しました。");
-          if (!savedOk) showMsg("addMsg", "ブラウザの保存容量がいっぱいで、保存しきれなかった可能性があります。古い記録の画像を外すか、データを書き出して整理してください。", true);
+          if (!savedOk) showMsg("addMsg", "保存しきれなかった可能性があります。データを書き出して整理してください。", true);
         });
 
         document.getElementById("recList").addEventListener("click", function (ev) {
@@ -1067,14 +1201,14 @@
           var viewDate = t.getAttribute("data-view");
           if (viewDate) {
             var vrec = state.records.filter(function (r) { return r.date === viewDate; })[0];
-            if (vrec && vrec.image) openLightbox(vrec);
+            if (vrec && imgStore[vrec.date]) openLightbox(vrec);
           } else if (editDate) {
             var rec = state.records.filter(function (r) { return r.date === editDate; })[0];
             if (!rec) return;
             editingDate = editDate;
             inDate.value = rec.date;
             inTotal.value = rec.total;
-            currentImage = rec.image || null;
+            currentImage = imgStore[rec.date] || null;
             inImage.value = "";
             updateImgPreview();
             document.getElementById("addTitle").textContent = "記録を編集";
@@ -1085,6 +1219,7 @@
           } else if (delDate) {
             if (t.getAttribute("data-armed") === "1") {
               state.records = state.records.filter(function (r) { return r.date !== delDate; });
+              setRecImg(delDate, null);
               if (editingDate === delDate) stopEdit();
               save();
               renderAll();
@@ -1146,7 +1281,7 @@
         /* ---------- lightbox ---------- */
         var lightbox = document.getElementById("lightbox");
         function openLightbox(rec) {
-          document.getElementById("lightboxImg").src = rec.image;
+          document.getElementById("lightboxImg").src = imgStore[rec.date] || "";
           document.getElementById("lightboxCap").textContent = mdw(rec.date) + " ・ 合計 " + num(rec.total) + " いいね";
           lightbox.hidden = false;
           lightbox.classList.add("open");
@@ -1200,7 +1335,13 @@
             version: 1,
             exportedAt: new Date().toISOString(),
             name: state.name, goal: state.goal, goalDate: state.goalDate,
-            startDate: state.startDate, onboarded: state.onboarded, records: state.records
+            startDate: state.startDate, onboarded: state.onboarded,
+            records: state.records.map(function (r) {
+              var c = { date: r.date, total: r.total };
+              if (r.parts) c.parts = r.parts;
+              if (imgStore[r.date]) c.image = imgStore[r.date];
+              return c;
+            })
           };
           var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
           var url = URL.createObjectURL(blob);
@@ -1222,9 +1363,12 @@
         importConfirmBtn.addEventListener("click", function () {
           if (!pendingImport) return;
           state = pendingImport;
+          imgStore = pendingImportImages || {};
           pendingImport = null;
+          pendingImportImages = null;
           importConfirmBtn.hidden = true;
           stopEdit();
+          syncAllImagesToDB();
           save();
           renderSettings();
           renderAll();
@@ -1241,6 +1385,7 @@
             try {
               var d = JSON.parse(String(reader.result));
               if (!d || !Array.isArray(d.records)) throw new Error("bad");
+              var importedImages = {};
               var cleaned = {
                 name: typeof d.name === "string" ? d.name : "",
                 goal: Number(d.goal) > 0 ? Math.floor(Number(d.goal)) : 10000,
@@ -1251,7 +1396,8 @@
                   .filter(function (r) { return r && isDateStr(r.date) && isFinite(Number(r.total)); })
                   .map(function (r) {
                     var rec = { date: r.date, total: Math.max(0, Math.floor(Number(r.total))) };
-                    if (isImageData(r.image)) rec.image = r.image;
+                    if (isImageData(r.image)) { importedImages[r.date] = r.image; rec.hasImage = true; }
+                    else if (r.hasImage) rec.hasImage = true;
                     var ps = cleanParts(r.parts);
                     if (ps) rec.parts = ps;
                     return rec;
@@ -1259,10 +1405,12 @@
               };
               if (!cleaned.records.length) throw new Error("empty");
               pendingImport = cleaned;
+              pendingImportImages = importedImages;
               importConfirmBtn.hidden = false;
               showMsg("dataMsg", cleaned.records.length + "件の記録が入ったファイルです。読み込むと今の記録は置き換わります。よければボタンを押してください。", true);
             } catch (e) {
               pendingImport = null;
+              pendingImportImages = null;
               importConfirmBtn.hidden = true;
               showMsg("dataMsg", "そのファイルは読み込めませんでした。書き出したJSONファイルを選んでください。", true);
             }
@@ -1275,6 +1423,8 @@
         wipeBtn.addEventListener("click", function () {
           if (wipeBtn.getAttribute("data-armed") === "1") {
             state.records = [];
+            imgStore = {};
+            if (idbAvailable) idbClear().catch(function () {});
             save();
             stopEdit();
             selKey = null;
@@ -1364,7 +1514,7 @@
           var existing = state.records.filter(function (r) { return r.date === date; })[0];
           bulk.running += sum;
           var rec = { date: date, total: bulk.running, parts: parts };
-          if (existing && existing.image) rec.image = existing.image;
+          if (existing && imgStore[existing.date]) rec.hasImage = true;
           state.records = state.records.filter(function (r) { return r.date !== date; });
           state.records.push(rec);
           sortRecords();
@@ -1403,6 +1553,8 @@
         bulkStartEl.value = state.startDate || (state.records.length ? state.records[0].date : todayStr());
         renderSettings();
         renderAll();
+        // Load images from the big store (and migrate any old-format images), then re-render with thumbnails.
+        initImages().then(function () { renderAll(); });
       })();
     </script>
   </body>

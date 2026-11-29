@@ -142,6 +142,7 @@
       .custom-range label.f input { margin-top: 2px; }
       .chart-title { font-weight: 800; margin: 16px 0 4px; font-size: 1rem; }
       .chart-box svg { width: 100%; height: auto; display: block; }
+      #barBox svg { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       .bar-detail {
         margin-top: 8px; background: var(--surface-2); border-radius: 12px; padding: 10px 14px;
         font-size: 0.95rem; min-height: 3rem; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
@@ -407,7 +408,7 @@
         </div>
         <p class="chart-title" style="margin-top:4px;">もらえたいいね数</p>
         <div class="chart-box" id="barBox"></div>
-        <div class="bar-detail" id="barDetail"><span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span></div>
+        <div class="bar-detail" id="barDetail"><span class="hint">バーをタップしたり、押しっぱなしでなぞったりすると、その期間の日付と数がここに出ます。</span></div>
       </section>
 
       <!-- 最近の増え方 -->
@@ -800,13 +801,20 @@
         }
 
         var currentBars = [];
+        var barRects = [];
+        var barSvg = null;
+        var barSlot = 0;
+        var barScrubbing = false;
         function renderBars(bars) {
           currentBars = bars;
+          barRects = [];
+          barSvg = null;
+          barScrubbing = false;
           var box = document.getElementById("barBox");
           box.innerHTML = "";
           if (!bars.length) {
             box.innerHTML = '<p class="empty-note">この期間には、増え方の分かる記録がまだありません。</p>';
-            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップしたり、押しっぱなしでなぞったりすると、その期間の日付と数がここに出ます。</span>';
             return;
           }
           var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "もらえたいいね数の棒グラフ" });
@@ -820,6 +828,8 @@
             svg.appendChild(textEl(PL - 6, y + 4, num(Math.round(v)), "axis", "end"));
           }
           var slot = plotW() / bars.length;
+          barSlot = slot;
+          barSvg = svg;
           var bw = Math.max(2, slot * 0.68);
           bars.forEach(function (b, idx) {
             var x = PL + slot * idx + (slot - bw) / 2;
@@ -833,12 +843,21 @@
               "aria-label": b.detail + " +" + num(b.value),
               style: "cursor:pointer"
             });
-            r.addEventListener("click", function () { selectBar(idx); });
             r.addEventListener("keydown", function (ev) {
               if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectBar(idx); }
             });
             svg.appendChild(r);
+            barRects.push(r);
           });
+          // Scrub support: press and slide across the bars and the detail
+          // below follows the finger. Handlers live on the whole SVG (with
+          // pointer capture) instead of per-bar click, so sliding to another
+          // bar updates the selection instead of sticking to the first bar
+          // touched, and no trailing click can revert it afterwards.
+          svg.addEventListener("pointerdown", onBarPointerDown);
+          svg.addEventListener("pointermove", onBarPointerMove);
+          svg.addEventListener("pointerup", onBarPointerUp);
+          svg.addEventListener("pointercancel", onBarPointerUp);
           // x labels: up to 5 evenly spaced
           var step = Math.max(1, Math.ceil(bars.length / 5));
           bars.forEach(function (b, idx) {
@@ -853,19 +872,55 @@
           var found = -1;
           bars.forEach(function (b, idx) { if (b.key === selKey) found = idx; });
           if (found >= 0) {
+            updateBarHighlight();
             showBarDetail(bars[found]);
           } else {
             selKey = null;
-            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップしたり、押しっぱなしでなぞったりすると、その期間の日付と数がここに出ます。</span>';
           }
+        }
+        function updateBarHighlight() {
+          barRects.forEach(function (r, i) {
+            var b = currentBars[i];
+            var sel = !!b && b.key === selKey;
+            r.setAttribute("fill", sel ? "var(--accent-deep)" : "var(--accent)");
+            r.setAttribute("opacity", sel ? "1" : "0.78");
+          });
         }
         function selectBar(idx) {
           var b = currentBars[idx];
           if (!b) return;
+          // Update the highlight in place (no SVG rebuild) and refresh the
+          // whole detail (date + count together) from that same bar, so the
+          // numbers below always match the bar under the finger.
           selKey = b.key;
-          renderBars(currentBars);
+          updateBarHighlight();
           showBarDetail(b);
         }
+        function barIndexAt(clientX) {
+          if (!barSvg || !currentBars.length || !barSlot) return -1;
+          var rect = barSvg.getBoundingClientRect();
+          if (!rect.width) return -1;
+          var x = (clientX - rect.left) * (W / rect.width);
+          var idx = Math.floor((x - PL) / barSlot);
+          if (idx < 0) idx = 0;
+          if (idx > currentBars.length - 1) idx = currentBars.length - 1;
+          return idx;
+        }
+        function onBarPointerDown(ev) {
+          var idx = barIndexAt(ev.clientX);
+          if (idx < 0) return;
+          barScrubbing = true;
+          try { barSvg.setPointerCapture(ev.pointerId); } catch (e) {}
+          selectBar(idx);
+          ev.preventDefault();
+        }
+        function onBarPointerMove(ev) {
+          if (!barScrubbing && ev.pointerType !== "mouse") return;
+          var idx = barIndexAt(ev.clientX);
+          if (idx >= 0) selectBar(idx);
+        }
+        function onBarPointerUp() { barScrubbing = false; }
         function showBarDetail(b) {
           var d = document.getElementById("barDetail");
           d.innerHTML = "";
@@ -966,7 +1021,7 @@
             stats.innerHTML = "";
             document.getElementById("trendBox").innerHTML = '<p class="empty-note">記録が2件以上になると、推移グラフが出ます。</p>';
             document.getElementById("barBox").innerHTML = '<p class="empty-note">記録が2件以上になると、棒グラフが出ます。</p>';
-            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップしたり、押しっぱなしでなぞったりすると、その期間の日付と数がここに出ます。</span>';
             return;
           }
           var b = rangeBounds();
@@ -977,7 +1032,7 @@
             stats.innerHTML = '<span class="stat-chip">この期間の記録はありません</span>';
             document.getElementById("trendBox").innerHTML = '<p class="empty-note">この期間の記録はありません。期間を変えてみてください。</p>';
             document.getElementById("barBox").innerHTML = "";
-            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップすると、その期間の日付と数がここに出ます。</span>';
+            document.getElementById("barDetail").innerHTML = '<span class="hint">バーをタップしたり、押しっぱなしでなぞったりすると、その期間の日付と数がここに出ます。</span>';
             return;
           }
           // trend points (anchor at baseline total on the range start)

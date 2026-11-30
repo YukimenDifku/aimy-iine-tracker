@@ -347,7 +347,7 @@
       html { scroll-behavior: smooth; }
       section.card { scroll-margin-top: 72px; }
       .menu-btn {
-        position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px; z-index: 60;
+        position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; z-index: 60;
         width: 48px; height: 48px; min-height: 48px; padding: 0;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
         background: var(--surface); border: 1.5px solid var(--line); border-radius: 50%;
@@ -365,10 +365,10 @@
       }
       .menu-overlay.open { opacity: 1; pointer-events: auto; }
       .menu-drawer {
-        position: fixed; top: 0; right: 0; z-index: 70;
+        position: fixed; top: 0; left: 0; z-index: 70;
         width: min(320px, 86vw); height: 100dvh;
-        background: var(--surface); box-shadow: -8px 0 28px rgba(0, 0, 0, 0.18);
-        transform: translateX(105%); visibility: hidden;
+        background: var(--surface); box-shadow: 8px 0 28px rgba(0, 0, 0, 0.18);
+        transform: translateX(-105%); visibility: hidden;
         transition: transform 0.28s cubic-bezier(0.32, 0.72, 0.24, 1), visibility 0s linear 0.28s;
         display: flex; flex-direction: column;
         padding-top: env(safe-area-inset-top, 0px);
@@ -403,7 +403,7 @@
       .menu-nav .m-ico svg { display: block; }
       .menu-foot { margin-top: auto; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); color: var(--muted); font-size: 0.82rem; border-top: 1px dashed var(--line); }
       @media (max-width: 520px) {
-        h1 { padding-right: 54px; }
+        h1 { padding-left: 54px; }
       }
       @media (prefers-reduced-motion: reduce) {
         .progress-fill { transition: none; }

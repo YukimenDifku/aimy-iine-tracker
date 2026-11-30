@@ -490,17 +490,18 @@
           <button type="button" class="btn sub small" id="applyRangeBtn">この期間で見る</button>
         </div>
         <div id="chartStats" class="stat-row" aria-live="polite"></div>
-        <p class="chart-title">合計いいね数の推移</p>
-        <div class="chart-box" id="trendBox"></div>
         <div class="chart-controls" style="margin-top:14px;">
-          <span class="lbl">棒グラフの単位</span>
-          <div class="seg" id="aggSeg" role="group" aria-label="棒グラフの単位">
+          <span class="lbl">グラフの単位</span>
+          <div class="seg" id="aggSeg" role="group" aria-label="グラフの単位">
             <button type="button" data-agg="day" aria-pressed="true">1日</button>
             <button type="button" data-agg="week" aria-pressed="false">1週間</button>
             <button type="button" data-agg="month" aria-pressed="false">1月</button>
+            <button type="button" data-agg="year" aria-pressed="false">1年</button>
           </div>
         </div>
-        <p class="chart-title" style="margin-top:4px;">もらえたいいね数</p>
+        <p class="chart-title" style="margin-top:4px;">合計いいね数の推移</p>
+        <div class="chart-box" id="trendBox"></div>
+        <p class="chart-title">もらえたいいね数</p>
         <div class="chart-box" id="barBox"></div>
         <div class="bar-detail" id="barDetail"><span class="hint">バーをタップしたり、押しっぱなしでなぞったりすると、その期間の日付と数がここに出ます。</span></div>
       </section>
@@ -699,7 +700,7 @@
         /* ---------- state ---------- */
         var state = { name: "", goal: 10000, goalDate: "", startDate: "", records: [], onboarded: false };
         var period = "all";       // all | 7 | 30 | 90 | 180 | custom
-        var agg = "day";          // day | week | month
+        var agg = "day";          // day | week | month | year
         var selKey = null;        // selected bar key
         var editingDate = null;   // date being edited, or null
         var pendingImport = null; // parsed import data awaiting confirm
@@ -850,6 +851,10 @@
               key = "w:" + mon;
               label = md(mon);
               detail = md(mon) + "〜" + md(addDays(mon, 6));
+            } else if (agg === "year") {
+              key = "y:" + it.date.slice(0, 4);
+              label = it.date.slice(0, 4) + "年";
+              detail = it.date.slice(0, 4) + "年";
             } else {
               key = "m:" + it.date.slice(0, 7);
               label = ym(it.date);
@@ -876,6 +881,25 @@
         var W = 720, H = 250, PL = 56, PR = 12, PT = 16, PB = 30;
         function plotW() { return W - PL - PR; }
         function plotH() { return H - PT - PB; }
+
+        // 推移グラフ用：選択中の単位で累計の系列をまとめる。
+        // 1週間／1月／1年のときは各期間の最後の記録（＝その期間が終わった時点の累計）を点にし、
+        // 先頭には実際の開始点をアンカーとして残すので、線は本当の始まりから引ける。
+        function buildTrendPoints(pts) {
+          if (agg === "day" || pts.length < 3) return pts.slice();
+          var map = {}, order = [];
+          pts.forEach(function (p) {
+            var key;
+            if (agg === "week") key = "w:" + mondayOf(p.date);
+            else if (agg === "year") key = "y:" + p.date.slice(0, 4);
+            else key = "m:" + p.date.slice(0, 7);
+            if (!map[key]) order.push(key);
+            map[key] = p;
+          });
+          var out = order.map(function (k) { return map[k]; });
+          if (out.length && out[0].date !== pts[0].date) out.unshift(pts[0]);
+          return out;
+        }
 
         function renderTrend(pts) {
           var box = document.getElementById("trendBox");
@@ -918,6 +942,12 @@
           var ap = el("path", { d: area, fill: "var(--accent)", opacity: "0.12" });
           svg.appendChild(ap);
           svg.appendChild(el("path", { d: line, fill: "none", stroke: "var(--accent)", "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+          // 単位でまとめたときは点が少なくなるので、各点にも丸を付けて区切りが分かるようにする
+          if (agg !== "day" && pts.length <= 60) {
+            pts.forEach(function (p) {
+              svg.appendChild(el("circle", { cx: X(p.date), cy: Y(p.total), r: 3.5, fill: "var(--surface)", stroke: "var(--accent)", "stroke-width": 2 }));
+            });
+          }
           var lastP = pts[pts.length - 1];
           svg.appendChild(el("circle", { cx: X(lastP.date), cy: Y(lastP.total), r: 4.5, fill: "var(--accent)" }));
           // x labels
@@ -1172,7 +1202,7 @@
           if (pts.length < 2) {
             document.getElementById("trendBox").innerHTML = '<p class="empty-note">この期間の記録は1件だけです。もう1件たまると推移グラフが出ます。</p>';
           } else {
-            renderTrend(pts);
+            renderTrend(buildTrendPoints(pts));
           }
           // stats
           var startTotal = baseline ? baseline.total : inRange[0].total;

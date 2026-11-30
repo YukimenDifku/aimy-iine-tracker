@@ -1,4 +1,4 @@
-const CACHE = 'aimy-iine-v1';
+const CACHE = 'aimy-iine-v2';
 const CORE = ['./tracker.html', './index.html', './favicon.png', './icon-192.png', './apple-touch-icon.png', './manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

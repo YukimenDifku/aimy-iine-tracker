@@ -4,9 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="favicon.png" />
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
-<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#fdf5f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1e161c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="いいね記録帳" />
     <meta name="description" content="アイミーの合計いいね数を毎日記録できる無料の記録帳。目標までの進み具合や日々の増え方をグラフで見える化。チェキ画像の保存やまとめて入力にも対応し、記録はブラウザに保存されます。" />
     <meta property="og:title" content="アイミーいいね記録帳｜アイミーのいいね数を毎日記録・グラフで見える化" />
     <meta property="og:description" content="アイミーの合計いいね数を毎日記録して、目標までの伸びをグラフで見える化する、みんなで使える記録帳です。" />
@@ -194,6 +201,22 @@
       .danger-zone { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
       input[type="file"] { max-width: 100%; }
 
+      /* weekly / monthly summary */
+      .sum-block + .sum-block { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 14px; }
+      .sum-head { font-weight: 800; font-size: 1rem; margin: 0 0 8px; }
+      .sum-head .range { color: var(--muted); font-weight: 700; font-size: 0.86rem; margin-left: 6px; }
+      .sum-compare { color: var(--muted); font-size: 0.88rem; margin: 8px 0 0; }
+      .sum-compare b { color: var(--ink); }
+
+      /* install (add to home screen) */
+      .install-lead { color: var(--muted); margin: 0 0 12px; font-size: 0.95rem; }
+      .install-steps { margin: 0; padding-left: 1.3em; }
+      .install-steps li { margin: 4px 0; }
+      .install-os { font-weight: 800; margin: 14px 0 6px; }
+      .install-os:first-of-type { margin-top: 4px; }
+      .install-done { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; font-weight: 700; margin: 0; }
+      #installBtn { width: 100%; font-size: 1.05rem; min-height: 3.2rem; border-radius: 14px; margin-bottom: 6px; }
+
       /* setup guide (first run) */
       .setup-guide { border: 2px solid var(--accent); }
       .setup-guide .guide-lead { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; }
@@ -302,7 +325,8 @@
         /* 左カラム内は「今日の記録 → いまの状況 → まとめて入力」の順に見せる */
         .layout-left > #recordCard { order: 1; }
         .layout-left > #statusCard { order: 2; }
-        .layout-left > #bulkCard { order: 3; }
+        .layout-left > #summaryCard { order: 3; }
+        .layout-left > #bulkCard { order: 4; }
         /* 狭い左カラムではフォームを1列にして入力しやすくする */
         .layout-left .form-grid { grid-template-columns: 1fr; }
 
@@ -463,6 +487,14 @@
         </div>
       </section>
 
+      <!-- 今週・今月のまとめ -->
+      <section class="card" id="summaryCard">
+        <h2>今週・今月のまとめ</h2>
+        <div id="summaryBody">
+          <p class="empty-note">記録がたまると、今週と今月の増え方がここに出ます。</p>
+        </div>
+      </section>
+
         </div>
         <div class="layout-right">
 
@@ -568,6 +600,39 @@
       </section>
 
       </div>
+
+      <!-- ホーム画面に追加 -->
+      <section class="card" id="installCard">
+        <h2>ホーム画面に追加</h2>
+        <p class="install-done" id="installDone" hidden>この端末には追加済みです。ホーム画面のアイコンから開くと、アプリのようにすぐ記録できます。</p>
+        <div id="installHowto">
+          <p class="install-lead">ホーム画面にアイコンを置くと、ブラウザを開かなくてもワンタップでこの記録帳を開けます。記録データは今まで通りこの端末のブラウザに保存されます。</p>
+          <button type="button" class="btn" id="installBtn" hidden>ホーム画面に追加する</button>
+          <div id="installIos" hidden>
+            <p class="install-os">iPhone / iPad（Safari）の場合</p>
+            <ol class="install-steps">
+              <li>下の共有ボタン（四角から矢印が出ているマーク）をタップ</li>
+              <li>「ホーム画面に追加」を選ぶ</li>
+              <li>右上の「追加」をタップすると、ホーム画面にアイコンができます</li>
+            </ol>
+          </div>
+          <div id="installAndroid" hidden>
+            <p class="install-os">Android（Chrome）の場合</p>
+            <ol class="install-steps">
+              <li>右上のメニュー（︙）をタップ</li>
+              <li>「ホーム画面に追加」または「アプリをインストール」を選ぶ</li>
+              <li>「追加」／「インストール」をタップすると、ホーム画面にアイコンができます</li>
+            </ol>
+          </div>
+          <div id="installPc" hidden>
+            <p class="install-os">パソコン（Chrome / Edge）の場合</p>
+            <ol class="install-steps">
+              <li>アドレスバーの右端に出るインストールのアイコンをクリック</li>
+              <li>「インストール」を選ぶと、アプリとして開けるようになります</li>
+            </ol>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- 画像ビューア -->
@@ -1174,6 +1239,59 @@
           body.innerHTML = html;
         }
 
+        /* ---------- weekly / monthly summary ---------- */
+        function summarizeRange(from, to) {
+          var gain = 0;
+          increments().forEach(function (it) { if (it.date >= from && it.date <= to) gain += it.value; });
+          var recsIn = state.records.filter(function (r) { return r.date >= from && r.date <= to; });
+          var posts = 0, hasParts = false, missingParts = false;
+          recsIn.forEach(function (r) {
+            if (r.parts && r.parts.length) { posts += r.parts.length; hasParts = true; }
+            else missingParts = true;
+          });
+          var today = todayStr();
+          var endForAvg = to < today ? to : today;
+          if (endForAvg < from) endForAvg = from;
+          var elapsed = Math.max(1, diffDays(from, endForAvg) + 1);
+          return { gain: gain, days: recsIn.length, posts: posts, hasParts: hasParts, missingParts: missingParts, avg: gain / elapsed };
+        }
+        function signedNum(n) { return (n > 0 ? "+" : "") + num(n); }
+        function summaryBlockHTML(title, rangeLabel, s, prevLabel, prevGain) {
+          var h = '<div class="sum-block"><p class="sum-head">' + title + '<span class="range">' + rangeLabel + '</span></p>';
+          h += '<div class="stat-row" style="margin-top:0;">';
+          h += '<span class="stat-chip">増えた分 <b class="num">' + signedNum(s.gain) + '</b></span>';
+          h += '<span class="stat-chip">記録 <b class="num">' + s.days + '</b> 日</span>';
+          if (s.hasParts) h += '<span class="stat-chip">投稿 <b class="num">' + s.posts + '</b> 枚' + (s.missingParts ? '（内訳のある分だけ）' : '') + '</span>';
+          h += '<span class="stat-chip">1日平均 <b class="num">' + (s.avg > 0 ? "+" : "") + (Math.round(s.avg * 10) / 10) + '</b></span>';
+          h += '</div>';
+          h += '<p class="sum-compare">' + prevLabel + 'は <b class="num">' + signedNum(prevGain) + '</b> でした。</p>';
+          h += '</div>';
+          return h;
+        }
+        function renderSummary() {
+          var body = document.getElementById("summaryBody");
+          if (!state.records.length) {
+            body.innerHTML = '<p class="empty-note">記録がたまると、今週と今月の増え方がここに出ます。</p>';
+            return;
+          }
+          var today = todayStr();
+          var mon = mondayOf(today);
+          var sun = addDays(mon, 6);
+          var week = summarizeRange(mon, sun);
+          var prevWeek = summarizeRange(addDays(mon, -7), addDays(mon, -1));
+          var td = parseDate(today);
+          var mFirst = fmtDate(new Date(td.getFullYear(), td.getMonth(), 1));
+          var mLast = fmtDate(new Date(td.getFullYear(), td.getMonth() + 1, 0));
+          var month = summarizeRange(mFirst, mLast);
+          var prevMonth = summarizeRange(
+            fmtDate(new Date(td.getFullYear(), td.getMonth() - 1, 1)),
+            fmtDate(new Date(td.getFullYear(), td.getMonth(), 0))
+          );
+          body.innerHTML =
+            summaryBlockHTML("今週", md(mon) + "〜" + md(sun), week, "先週", prevWeek.gain) +
+            summaryBlockHTML("今月", ym(today), month, "先月", prevMonth.gain);
+        }
+
         function renderCharts() {
           var stats = document.getElementById("chartStats");
           var recs = state.records;
@@ -1303,7 +1421,7 @@
             }).catch(function () {});
           }
         }
-        function renderAll() { renderGuide(); renderStatus(); renderCharts(); renderRecent(); renderList(); updateBulkBaseUI(); renderBulkSession(); updateStorageInfo(); }
+        function renderAll() { renderGuide(); renderStatus(); renderSummary(); renderCharts(); renderRecent(); renderList(); updateBulkBaseUI(); renderBulkSession(); updateStorageInfo(); }
 
         /* ---------- messages ---------- */
         function showMsg(id, text, isErr) {
@@ -1945,6 +2063,58 @@
         });
         bulkStartEl.addEventListener("change", updateBulkBaseUI);
 
+        /* ---------- add to home screen ---------- */
+        var deferredInstallPrompt = null;
+        function isStandaloneMode() {
+          return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+        }
+        function updateInstallUI() {
+          var done = document.getElementById("installDone");
+          var howto = document.getElementById("installHowto");
+          var btn = document.getElementById("installBtn");
+          var ios = document.getElementById("installIos");
+          var and = document.getElementById("installAndroid");
+          var pc = document.getElementById("installPc");
+          if (!done || !howto) return;
+          if (isStandaloneMode()) {
+            done.hidden = false;
+            howto.hidden = true;
+            return;
+          }
+          done.hidden = true;
+          howto.hidden = false;
+          var ua = navigator.userAgent || "";
+          var isIOS = /iPhone|iPad|iPod/.test(ua);
+          var isAndroid = /Android/.test(ua);
+          btn.hidden = !deferredInstallPrompt;
+          ios.hidden = !isIOS;
+          and.hidden = isIOS || !isAndroid || !!deferredInstallPrompt;
+          pc.hidden = isIOS || isAndroid || !!deferredInstallPrompt;
+        }
+        window.addEventListener("beforeinstallprompt", function (ev) {
+          ev.preventDefault();
+          deferredInstallPrompt = ev;
+          updateInstallUI();
+        });
+        window.addEventListener("appinstalled", function () {
+          deferredInstallPrompt = null;
+          updateInstallUI();
+        });
+        if (window.matchMedia) {
+          var dmq = window.matchMedia("(display-mode: standalone)");
+          if (dmq.addEventListener) dmq.addEventListener("change", updateInstallUI);
+          else if (dmq.addListener) dmq.addListener(updateInstallUI);
+        }
+        document.getElementById("installBtn").addEventListener("click", function () {
+          if (!deferredInstallPrompt) return;
+          var p = deferredInstallPrompt;
+          deferredInstallPrompt = null;
+          updateInstallUI();
+          p.prompt();
+          if (p.userChoice) p.userChoice.then(function () { updateInstallUI(); }).catch(function () {});
+        });
+        updateInstallUI();
+
         /* ---------- init ---------- */
         load();
         bulkStartEl.max = todayStr();
@@ -1955,5 +2125,6 @@
         initImages().then(function () { renderAll(); });
       })();
     </script>
-  </body>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});}</script>
+</body>
 </html>

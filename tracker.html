@@ -887,9 +887,10 @@
           var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "合計いいね数の推移グラフ" });
           var minT = Infinity, maxT = -Infinity, minD = pts[0].date, maxD = pts[pts.length - 1].date;
           pts.forEach(function (p) { if (p.total < minT) minT = p.total; if (p.total > maxT) maxT = p.total; });
-          var span = Math.max(10, maxT - minT);
-          var yMin = Math.max(0, Math.floor(minT - span * 0.12));
-          var yMax = Math.ceil(maxT + span * 0.12);
+          // 縦軸の下限は常に0にする（累計いいね数がマイナスになることはないので、
+          // 期間で絞ったときも軸の一番下は0から始める）
+          var yMin = 0;
+          var yMax = Math.max(10, Math.ceil(maxT * 1.12));
           var totalDays = Math.max(1, diffDays(minD, maxD));
           function X(d) { return PL + (diffDays(minD, d) / totalDays) * plotW(); }
           function Y(v) { return PT + (1 - (v - yMin) / (yMax - yMin)) * plotH(); }

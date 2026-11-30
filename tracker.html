@@ -272,6 +272,53 @@
         main { padding: 14px 12px 48px; }
         section.card { padding: 15px; }
       }
+
+      /* レイアウト枠：スマホでは存在しないものとして扱い、今まで通りの1カラム表示にする */
+      .layout-main, .layout-left, .layout-right, .layout-bottom { display: contents; }
+
+      /* パソコン（広い画面）だけ：幅を広げて2カラムにする。スマホ表示は上のまま一切変えない */
+      @media (min-width: 960px) {
+        main { max-width: 1180px; padding: 30px 28px 64px; }
+        h1 { font-size: 1.9rem; }
+        .lead { font-size: 1rem; margin-bottom: 22px; }
+        section.card { padding: 22px; }
+        .total-big { font-size: 3rem; }
+
+        /* 初回ガイドの3ステップは横並び */
+        .guide-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+
+        /* メイン部：左に「今日の記録」と「いまの状況」、右にグラフ */
+        .layout-main {
+          display: grid;
+          grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+          gap: 20px;
+          align-items: start;
+          margin-bottom: 20px;
+        }
+        .layout-left, .layout-right {
+          display: flex; flex-direction: column; gap: 20px; min-width: 0;
+        }
+        .layout-left > section.card, .layout-right > section.card { margin: 0; }
+        /* 左カラム内は「今日の記録 → いまの状況 → まとめて入力」の順に見せる */
+        .layout-left > #recordCard { order: 1; }
+        .layout-left > #statusCard { order: 2; }
+        .layout-left > #bulkCard { order: 3; }
+        /* 狭い左カラムではフォームを1列にして入力しやすくする */
+        .layout-left .form-grid { grid-template-columns: 1fr; }
+
+        /* 記録リストは横幅いっぱい */
+        #listCard { margin-bottom: 20px; }
+        .rec-thumbs { max-width: 380px; }
+        .rec-thumb { width: 60px; height: 60px; }
+
+        /* 下段：設定とデータ管理を横並び */
+        .layout-bottom {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;
+        }
+        .layout-bottom > section.card { margin: 0; }
+
+        .lightbox figure { max-width: 720px; }
+      }
       @media (prefers-reduced-motion: reduce) {
         .progress-fill { transition: none; }
         .btn:active { transform: none; }
@@ -327,6 +374,10 @@
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
         </ol>
       </section>
+
+      <!-- PCでは2カラム（左：入力と状況／右：グラフ）になる枠。スマホでは今まで通りの並び -->
+      <div class="layout-main">
+        <div class="layout-left">
 
       <!-- 記録する（今日の入力） -->
       <section class="card quick-card" id="recordCard">
@@ -412,6 +463,9 @@
         </div>
       </section>
 
+        </div>
+        <div class="layout-right">
+
       <!-- グラフ -->
       <section class="card" id="chartCard">
         <h2>グラフ</h2>
@@ -458,12 +512,17 @@
         <p class="empty-note" id="recentEmpty">記録が2件以上になると、前回からの増え方がここに出ます。</p>
       </section>
 
+        </div>
+      </div>
+
       <!-- 記録リスト -->
       <section class="card" id="listCard">
         <h2>記録リスト</h2>
         <ul class="rec-list" id="recList"></ul>
         <p class="empty-note" id="listEmpty">まだ記録がありません。</p>
       </section>
+
+      <div class="layout-bottom">
 
       <!-- 設定 -->
       <section class="card">
@@ -506,6 +565,8 @@
           <span class="msg" id="dataMsg" role="status" aria-live="polite"></span>
         </div>
       </section>
+
+      </div>
     </main>
 
     <!-- 画像ビューア -->

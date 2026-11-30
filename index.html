@@ -204,6 +204,38 @@
         font-size: 0.8rem;
         color: var(--ink-soft);
       }
+
+      /* ---------- PC (wide screens) — スマホ表示はそのまま ---------- */
+      @media (min-width: 900px) {
+        .wrap { max-width: 1160px; padding: 0 40px 88px; }
+
+        .hero { padding: 56px 0 16px; }
+        .hero h1 { font-size: 3.4rem; margin: 20px 0 8px; }
+        .hero .tagline { font-size: 1.3rem; }
+        .hero .lead { max-width: 680px; font-size: 1.02rem; margin-bottom: 32px; }
+        .hero-img { max-width: 880px; border-radius: 28px; margin-bottom: 36px; }
+        .cta { min-height: 64px; padding: 16px 48px; font-size: 1.2rem; }
+
+        section { margin-top: 72px; }
+        .sec-title { font-size: 1.65rem; }
+        .sec-lead { font-size: 1rem; margin-bottom: 26px; }
+
+        .features { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .feature { padding: 26px 24px; }
+
+        .steps { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .step { flex-direction: column; gap: 14px; padding: 26px 24px; }
+        .step h3 { margin-top: 0; }
+
+        .notes { padding: 28px 32px; }
+        .notes ul { columns: 2; column-gap: 44px; }
+        .notes li { break-inside: avoid; margin: 8px 0; }
+
+        .bottom-cta { margin-top: 80px; }
+        .bottom-cta p { font-size: 1.2rem; }
+
+        footer { margin-top: 72px; }
+      }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
         .cta { transition: none; }

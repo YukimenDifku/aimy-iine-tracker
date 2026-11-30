@@ -1037,23 +1037,84 @@
         function plotW() { return W - PL - PR; }
         function plotH() { return H - PT - PB; }
 
+        // グラフの間引き：描く点が多すぎるとスマホの描画が重くなるので、
+        // 点数が上限を超えたときだけ、表示用に点を減らす。
+        // 元の記録データ（state.records）は一切減らさない・変えない。
+        var THIN_MAX = 400;
+        // 推移グラフ用：期間全体を THIN_MAX 個の時間区間に分け、各区間の
+        // 最後の記録を代表点にする。累計は増えていく一方なので線の形と
+        // 最終値は正確なまま。最初と最後の点は必ず残す。
+        function thinTrendPoints(pts, maxPoints) {
+          if (!pts || pts.length <= maxPoints) return pts;
+          var first = pts[0], last = pts[pts.length - 1];
+          var totalDays = diffDays(first.date, last.date);
+          if (totalDays <= 0) {
+            var step = Math.ceil(pts.length / maxPoints);
+            var byIndex = [];
+            for (var i = 0; i < pts.length; i += step) byIndex.push(pts[i]);
+            if (byIndex[byIndex.length - 1] !== last) byIndex.push(last);
+            return byIndex;
+          }
+          var buckets = {}, border = [];
+          pts.forEach(function (p) {
+            var b = Math.floor(diffDays(first.date, p.date) / totalDays * maxPoints);
+            if (b >= maxPoints) b = maxPoints - 1;
+            if (b < 0) b = 0;
+            if (!(b in buckets)) border.push(b);
+            buckets[b] = p; // 区間内では最後の記録が代表になる
+          });
+          border.sort(function (a, b) { return a - b; });
+          var out = border.map(function (k) { return buckets[k]; });
+          if (out[0] !== first) out.unshift(first);
+          if (out[out.length - 1] !== last) out.push(last);
+          return out;
+        }
+        // 棒グラフ用：バーが多すぎるときだけ、隣り合うバーをまとめて
+        // 合計の1本にする（合計値は変わらない）。タップしたときの表示は
+        // まとめた期間の範囲と合計になる。元の記録は減らさない。
+        function thinBars(bars, maxPoints) {
+          if (!bars || bars.length <= maxPoints) return bars;
+          var size = Math.ceil(bars.length / maxPoints);
+          var out = [];
+          for (var i = 0; i < bars.length; i += size) {
+            var group = bars.slice(i, i + size);
+            if (group.length === 1) { out.push(group[0]); continue; }
+            var sum = 0;
+            group.forEach(function (b) { sum += b.value; });
+            var gFirst = group[0], gLast = group[group.length - 1];
+            out.push({
+              key: "g:" + gFirst.key + ".." + gLast.key,
+              label: gFirst.label,
+              detail: gFirst.detail + "〜" + gLast.detail,
+              note: group.length + (agg === "day" ? "日分まとめて" : "期間分まとめて"),
+              value: sum
+            });
+          }
+          return out;
+        }
+
         // 推移グラフ用：選択中の単位で累計の系列をまとめる。
         // 1週間／1月／1年のときは各期間の最後の記録（＝その期間が終わった時点の累計）を点にし、
         // 先頭には実際の開始点をアンカーとして残すので、線は本当の始まりから引ける。
+        // 最後に間引き（thinTrendPoints）を通し、点が多すぎる場合は表示だけ軽くする。
         function buildTrendPoints(pts) {
-          if (agg === "day" || pts.length < 3) return pts.slice();
-          var map = {}, order = [];
-          pts.forEach(function (p) {
-            var key;
-            if (agg === "week") key = "w:" + mondayOf(p.date);
-            else if (agg === "year") key = "y:" + p.date.slice(0, 4);
-            else key = "m:" + p.date.slice(0, 7);
-            if (!map[key]) order.push(key);
-            map[key] = p;
-          });
-          var out = order.map(function (k) { return map[k]; });
-          if (out.length && out[0].date !== pts[0].date) out.unshift(pts[0]);
-          return out;
+          var out;
+          if (agg === "day" || pts.length < 3) {
+            out = pts.slice();
+          } else {
+            var map = {}, order = [];
+            pts.forEach(function (p) {
+              var key;
+              if (agg === "week") key = "w:" + mondayOf(p.date);
+              else if (agg === "year") key = "y:" + p.date.slice(0, 4);
+              else key = "m:" + p.date.slice(0, 7);
+              if (!map[key]) order.push(key);
+              map[key] = p;
+            });
+            out = order.map(function (k) { return map[k]; });
+            if (out.length && out[0].date !== pts[0].date) out.unshift(pts[0]);
+          }
+          return thinTrendPoints(out, THIN_MAX);
         }
 
         function renderTrend(pts) {
@@ -1425,7 +1486,7 @@
           if (best) s += '<span class="stat-chip">ベスト ' + md(best.date) + ' <b class="num">+' + num(best.value) + '</b></span>';
           s += '<span class="stat-chip">記録 <b class="num">' + inRange.length + '</b> 件</span>';
           stats.innerHTML = s;
-          renderBars(buildBars(incsIn));
+          renderBars(thinBars(buildBars(incsIn), THIN_MAX));
         }
 
         function renderRecent() {

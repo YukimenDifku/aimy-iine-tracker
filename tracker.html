@@ -215,6 +215,15 @@
       }
       .quick-card input#inDate { font-size: 1.05rem; font-weight: 700; text-align: center; }
       .quick-card .btn#addBtn { width: 100%; font-size: 1.1rem; min-height: 3.4rem; border-radius: 14px; }
+      .breakdown-field { margin-top: 14px; background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
+      .breakdown-field label.f input { background: var(--surface); font-size: 1.15rem; font-weight: 700; letter-spacing: 0.03em; }
+      .breakdown-field .bd-note { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; }
+      .parts-preview { margin-top: 10px; font-size: 0.95rem; display: none; }
+      .parts-preview.open { display: block; }
+      .parts-preview .calc { font-weight: 800; color: var(--accent-deep); font-size: 1.05rem; }
+      .parts-preview .warn { color: var(--warn); font-weight: 700; font-size: 0.88rem; }
+      .parts-preview .err { color: var(--danger); font-weight: 700; font-size: 0.88rem; }
+      .parts-apply { margin-top: 8px; }
       .img-field { margin-top: 14px; }
       .img-preview { display: none; margin-top: 10px; }
       .img-preview.open { display: block; }
@@ -313,7 +322,7 @@
         <ol class="howto">
           <li>下の「設定」で、自分のアイミーの名前と目標いいね数を入れる（あとから変えられます）</li>
           <li>アイミーのプロフィールで今の合計いいね数を確認する</li>
-          <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。その日のチェキ画像も一緒に付けられます（1日に何枚でもOK）</li>
+          <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。複数枚ある日は「今日の内訳」に1枚ごとのいいねをカンマ区切りで入れると、合計が自動で計算されます。その日のチェキ画像も一緒に付けられます（1日に何枚でもOK）</li>
           <li>昔からやっていて過去の分を入れたい人は、下の「まとめて入力」を使うと、1日ずつカンマ区切りで一気に入れられます</li>
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
         </ol>
@@ -330,6 +339,14 @@
             <label class="f full">日付
               <input type="date" id="inDate" required />
             </label>
+          </div>
+          <div class="breakdown-field">
+            <label class="f">今日の内訳（任意・複数枚あるとき）
+              <input type="text" id="inParts" inputmode="numeric" placeholder="例： 25,30,20" autocomplete="off" />
+            </label>
+            <p class="bd-note">その日に撮ったチェキ1枚ごとのいいねをカンマで区切って入れると、今日の増分と合計が自動で計算されます。1枚だけの日は「25」のように1つだけでもOKです。内訳は記録リストに残ります。</p>
+            <div class="parts-preview" id="partsPreview" aria-live="polite"></div>
+            <button type="button" class="btn sub small parts-apply" id="partsApplyBtn" hidden>計算した合計を入れる</button>
           </div>
           <div class="img-field">
             <label class="f">その日の画像（任意・チェキなど／複数枚OK）
@@ -1015,7 +1032,11 @@
               '<span class="delta-big num">+' + num(inc) + '<small> ' +
               (isToday ? "今日もらえた分" : "前回からの増分") +
               (gap > 1 ? "（" + gap + "日分・1日あたり約 +" + num(Math.round(inc / gap)) + "）" : "") +
-              '</small></span></div>';
+              '</small></span>' +
+              (last.parts && last.parts.length ? '<span class="fromto" style="flex-basis:100%;">内訳： <b class="num">' + last.parts.join("・") + '</b>（' + last.parts.length + '枚）</span>' : '') +
+              '</div>';
+          } else if (last.parts && last.parts.length) {
+            html += '<div class="delta-box"><span class="fromto">最新の記録の内訳： <b class="num">' + last.parts.join("・") + '</b>（' + last.parts.length + '枚）</span></div>';
           }
 
           // chips
@@ -1204,10 +1225,89 @@
         var addForm = document.getElementById("addForm");
         var inDate = document.getElementById("inDate");
         var inTotal = document.getElementById("inTotal");
+        var inParts = document.getElementById("inParts");
+        var partsPreview = document.getElementById("partsPreview");
+        var partsApplyBtn = document.getElementById("partsApplyBtn");
         var inImage = document.getElementById("inImage");
         var currentImages = []; // data URLs attached to the form (multiple per day)
         inDate.value = todayStr();
         inDate.max = todayStr();
+
+        /* ---------- breakdown (per-cheki) for today's record ---------- */
+        function parsePartsInput(str) {
+          var toks = String(str || "").split(/[,、，\s]+/).filter(function (s) { return s.length > 0; });
+          if (!toks.length) return null;
+          var parts = [];
+          for (var i = 0; i < toks.length; i++) {
+            if (!/^\d+$/.test(toks[i])) return null;
+            parts.push(parseInt(toks[i], 10));
+          }
+          return parts;
+        }
+        function prevRecordForParts(dateStr) {
+          if (!isDateStr(dateStr)) return null;
+          var found = null;
+          state.records.forEach(function (r) { if (r.date < dateStr) found = r; });
+          return found;
+        }
+        function calcFromParts() {
+          var raw = inParts.value.trim();
+          if (!raw) return null;
+          var parts = parsePartsInput(raw);
+          if (!parts) return { invalid: true, parts: null, sum: 0, prev: null, calc: null };
+          var sum = 0;
+          parts.forEach(function (n) { sum += n; });
+          var prev = prevRecordForParts(inDate.value);
+          var calc = prev ? prev.total + sum : null;
+          return { invalid: false, parts: parts, sum: sum, prev: prev, calc: calc };
+        }
+        function updatePartsPreview(autoFill) {
+          var raw = inParts.value.trim();
+          if (!raw) {
+            partsPreview.className = "parts-preview";
+            partsPreview.innerHTML = "";
+            partsApplyBtn.hidden = true;
+            return;
+          }
+          var info = calcFromParts();
+          partsPreview.className = "parts-preview open";
+          if (!info || info.invalid) {
+            partsPreview.innerHTML = '<span class="err">数字をカンマで区切って入れてください（例： 25,30,20）。</span>';
+            partsApplyBtn.hidden = true;
+            return;
+          }
+          var curTotal = inTotal.value === "" ? NaN : Math.floor(Number(inTotal.value));
+          if (info.calc !== null && autoFill) {
+            inTotal.value = info.calc;
+            curTotal = info.calc;
+          }
+          var html = '<span class="calc num">内訳 ' + info.parts.length + '枚 ・ 今日の増分 +' + num(info.sum) + '</span>';
+          if (info.calc !== null) {
+            html += '<br />前回 ' + md(info.prev.date) + ' の合計 <b class="num">' + num(info.prev.total) + '</b> ＋ ' + num(info.sum) + ' ＝ <b class="num">' + num(info.calc) + '</b> いいね';
+            if (isFinite(curTotal) && curTotal !== info.calc) {
+              html += '<br /><span class="warn">上の「合計いいね数」が計算（' + num(info.calc) + '）と違います。プロフィールの数字を優先する場合はそのままでOKです。</span>';
+              partsApplyBtn.hidden = false;
+            } else {
+              html += '<br /><span style="color:var(--muted);font-size:0.88rem;">合計いいね数に自動で入れました。</span>';
+              partsApplyBtn.hidden = true;
+            }
+          } else {
+            html += '<br /><span style="color:var(--muted);font-size:0.88rem;">この日より前の記録がないので、合計は上の欄にプロフィールの数字を入れてください（内訳はそのまま残ります）。</span>';
+            partsApplyBtn.hidden = true;
+          }
+          partsPreview.innerHTML = html;
+        }
+        inParts.addEventListener("input", function () { updatePartsPreview(true); });
+        inDate.addEventListener("change", function () { updatePartsPreview(true); });
+        inTotal.addEventListener("input", function () { updatePartsPreview(false); });
+        partsApplyBtn.addEventListener("click", function () {
+          var info = calcFromParts();
+          if (info && !info.invalid && info.calc !== null) {
+            inTotal.value = info.calc;
+            updatePartsPreview(false);
+            showMsg("addMsg", "計算した合計（" + num(info.calc) + "）を入れました。");
+          }
+        });
 
         function updateImgPreview() {
           var wrap = document.getElementById("imgPreviewWrap");
@@ -1316,6 +1416,10 @@
           document.getElementById("cancelEditBtn").hidden = true;
           inDate.value = todayStr();
           inTotal.value = "";
+          inParts.value = "";
+          partsPreview.className = "parts-preview";
+          partsPreview.innerHTML = "";
+          partsApplyBtn.hidden = true;
           currentImages = [];
           inImage.value = "";
           updateImgPreview();
@@ -1327,7 +1431,12 @@
           var date = inDate.value;
           var total = inTotal.value === "" ? NaN : Math.floor(Number(inTotal.value));
           if (!isDateStr(date)) { showMsg("addMsg", "日付を選んでください。", true); return; }
-          if (!isFinite(total) || total < 0) { showMsg("addMsg", "合計いいね数を0以上の数字で入れてください。", true); return; }
+          if (!isFinite(total) || total < 0) { showMsg("addMsg", "合計いいね数を0以上の数字で入れてください。内訳だけ入れた場合は、前の記録から自動計算されます。", true); return; }
+          var partsForRec = null;
+          if (inParts.value.trim()) {
+            partsForRec = parsePartsInput(inParts.value);
+            if (!partsForRec) { showMsg("addMsg", "内訳は数字をカンマで区切って入れてください（例： 25,30,20）。", true); return; }
+          }
           var existed = state.records.some(function (r) { return r.date === date; });
           var prevRecForDate = state.records.filter(function (r) { return r.date === date; })[0];
           // Decide the images for the saved record: newly picked ones win;
@@ -1343,6 +1452,7 @@
           }
           state.records = state.records.filter(function (r) { return r.date !== date; });
           var newRec = { date: date, total: total };
+          if (partsForRec) newRec.parts = partsForRec;
           if (finalImages.length) newRec.hasImage = true;
           state.records.push(newRec);
           sortRecords();
@@ -1351,7 +1461,7 @@
           var wasEdit = !!editingDate;
           stopEdit();
           renderAll();
-          showMsg("addMsg", wasEdit || existed ? md(date) + "の記録を更新しました。" : md(date) + "の記録を追加しました。");
+          showMsg("addMsg", (wasEdit || existed ? md(date) + "の記録を更新しました。" : md(date) + "の記録を追加しました。") + (partsForRec ? " 内訳 " + partsForRec.length + "枚（+" + num(partsForRec.reduce(function (a, b) { return a + b; }, 0)) + "）も保存しました。" : ""));
           if (!savedOk) showMsg("addMsg", "保存しきれなかった可能性があります。データを書き出して整理してください。", true);
         });
 
@@ -1371,6 +1481,8 @@
             editingDate = editDate;
             inDate.value = rec.date;
             inTotal.value = rec.total;
+            inParts.value = rec.parts && rec.parts.length ? rec.parts.join(",") : "";
+            updatePartsPreview(false);
             currentImages = recImages(rec.date).slice();
             inImage.value = "";
             updateImgPreview();

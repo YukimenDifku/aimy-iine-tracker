@@ -1350,6 +1350,17 @@
           // chips
           var chips = '<div class="stat-row">';
           chips += '<span class="stat-chip">記録 <b class="num">' + recs.length + '</b> 件</span>';
+          // 累計の投稿枚数：各記録の内訳（parts）の枚数を合計する。
+          // 内訳のない記録は枚数が分からないので数えず、その旨を表示する。
+          var totalPosts = 0, anyParts = false, anyMissingParts = false;
+          recs.forEach(function (r) {
+            if (r.parts && r.parts.length) { totalPosts += r.parts.length; anyParts = true; }
+            else anyMissingParts = true;
+          });
+          if (anyParts) {
+            chips += '<span class="stat-chip">投稿 <b class="num">' + num(totalPosts) + '</b> 枚' +
+              (anyMissingParts ? '（内訳のある分だけ）' : '') + '</span>';
+          }
           if (state.startDate && isDateStr(state.startDate)) {
             var days = diffDays(state.startDate, last.date) + 1;
             if (days > 0) chips += '<span class="stat-chip">始めてから <b class="num">' + num(days) + '</b> 日</span>';

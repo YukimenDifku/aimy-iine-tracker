@@ -15,10 +15,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="いいね記録帳" />
     <meta name="description" content="アイミーの合計いいね数を毎日記録できる無料の記録帳。目標までの進み具合や日々の増え方をグラフで見える化。チェキ画像の保存やまとめて入力にも対応し、記録はブラウザに保存されます。" />
-    <meta property="og:title" content="アイミーいいね記録帳｜アイミーのいいね数を毎日記録・グラフで見える化" />
+    <meta property="og:title" content="Aimyいいね記録帳｜アイミーのいいね数を毎日記録・グラフで見える化" />
     <meta property="og:description" content="アイミーの合計いいね数を毎日記録して、目標までの伸びをグラフで見える化する、みんなで使える記録帳です。" />
     <meta property="og:type" content="website" />
-    <title>アイミーいいね記録帳｜アイミーのいいね数を毎日記録・グラフで見える化</title>
+    <title>Aimyいいね記録帳｜アイミーのいいね数を毎日記録・グラフで見える化</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
@@ -75,6 +75,13 @@
       h1 { font-size: 1.55rem; font-weight: 800; margin: 4px 0 2px; letter-spacing: 0.01em; }
       h1 .heart { color: var(--accent); }
       .lead { color: var(--muted); margin: 0 0 18px; font-size: 0.95rem; }
+      .intro-banner {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+        padding: 12px 14px; margin: 0 0 18px;
+      }
+      .intro-banner p { margin: 0; font-size: 0.92rem; flex: 1 1 240px; }
+      .intro-banner .btn { text-decoration: none; display: inline-flex; align-items: center; }
       h2 { font-size: 1.12rem; font-weight: 800; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
       h2::before { content: ""; width: 8px; height: 22px; border-radius: 4px; background: var(--accent); flex: none; }
       section.card {
@@ -441,8 +448,12 @@
       <p class="menu-foot">タップすると、その項目までスクロールします。</p>
     </nav>
     <main>
-      <h1>アイミーいいね記録帳 <span class="heart">♥</span></h1>
+      <h1>Aimyいいね記録帳 <span class="heart">♥</span></h1>
       <p class="lead">アイミーの「合計いいね数」を毎日記録して、目標までの伸びをグラフで見える化する、みんなで使える記録帳です。</p>
+      <div class="intro-banner">
+        <p>アイミーのいいね数を毎日記録できる無料ツールです。使い方は紹介ページでご案内しています。</p>
+        <a class="btn sub small" href="index.html">初めての方はこちら → 紹介ページ</a>
+      </div>
 
       <!-- 初回ガイド -->
       <section class="card setup-guide" id="setupGuide" hidden>

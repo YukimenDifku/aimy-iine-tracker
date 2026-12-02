@@ -1,5 +1,5 @@
 {
-  "name": "アイミーいいね記録帳",
+  "name": "Aimyいいね記録帳",
   "short_name": "いいね記録帳",
   "description": "アイミーのいいね数を毎日記録・グラフで見える化",
   "start_url": "./tracker.html",

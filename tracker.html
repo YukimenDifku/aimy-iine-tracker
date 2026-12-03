@@ -303,6 +303,44 @@
         section.card { padding: 15px; }
       }
 
+      /* 表示切り替え（記録帳／コレクション） */
+      .view-tabs {
+        display: flex; background: var(--accent-soft); border-radius: 14px; padding: 4px; gap: 4px;
+        margin: 0 0 18px;
+      }
+      .view-tabs button {
+        flex: 1; border: none; background: transparent; color: var(--accent-deep); font-weight: 800;
+        cursor: pointer; border-radius: 10px; padding: 10px 12px; min-height: 3rem; font-size: 1rem;
+      }
+      .view-tabs button[aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow); color: var(--ink); }
+      .view-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      #collectionCard { display: none; }
+      body.view-collection #collectionCard { display: block; }
+      body.view-collection #setupGuide,
+      body.view-collection #introCard,
+      body.view-collection .layout-main,
+      body.view-collection #listCard,
+      body.view-collection .layout-bottom,
+      body.view-collection #installCard { display: none !important; }
+      .collection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .collection-card {
+        border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface);
+        cursor: zoom-in; padding: 0; text-align: left; width: 100%;
+      }
+      .collection-card img {
+        width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; background: var(--surface-2);
+      }
+      .collection-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .collection-date {
+        display: block; padding: 8px 10px; font-weight: 700; font-size: 0.92rem; text-align: center; color: var(--ink);
+      }
+      @media (min-width: 640px) {
+        .collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      }
+      @media (min-width: 960px) {
+        .collection-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      }
+
       /* レイアウト枠：スマホでは存在しないものとして扱い、今まで通りの1カラム表示にする */
       .layout-main, .layout-left, .layout-right, .layout-bottom { display: contents; }
 
@@ -455,6 +493,19 @@
         <a class="btn sub small" href="index.html">初めての方はこちら → 紹介ページ</a>
       </div>
 
+      <!-- 表示切り替え：記録帳／コレクション -->
+      <div class="view-tabs" role="group" aria-label="表示切り替え">
+        <button type="button" id="tabTracker" aria-pressed="true">記録帳</button>
+        <button type="button" id="tabCollection" aria-pressed="false">コレクション</button>
+      </div>
+
+      <!-- コレクション：記録に付けたチェキ画像のギャラリー（写真＋日付だけ） -->
+      <section class="card" id="collectionCard" aria-label="コレクション">
+        <h2>コレクション</h2>
+        <div class="collection-grid" id="collectionGrid"></div>
+        <p class="empty-note" id="collectionEmpty">まだチェキ画像がありません。「記録帳」の「今日の記録」でその日の画像を付けると、ここに写真と日付だけで並びます。</p>
+      </section>
+
       <!-- 初回ガイド -->
       <section class="card setup-guide" id="setupGuide" hidden>
         <h2>はじめに設定しよう</h2>
@@ -497,6 +548,7 @@
           <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。複数枚ある日は「今日の内訳」に1枚ごとのいいねをカンマ区切りで入れると、合計が自動で計算されます。その日のチェキ画像も一緒に付けられます（1日に何枚でもOK）</li>
           <li>昔からやっていて過去の分を入れたい人は、下の「まとめて入力」を使うと、1日ずつカンマ区切りで一気に入れられます</li>
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
+          <li>上の「コレクション」タブを開くと、記録に付けたチェキ画像が写真と日付だけでギャラリー表示されます。タップすると拡大できます</li>
         </ol>
       </section>
 
@@ -1594,7 +1646,53 @@
             }).catch(function () {});
           }
         }
-        function renderAll() { renderGuide(); renderStatus(); renderSummary(); renderCharts(); renderRecent(); renderList(); updateBulkBaseUI(); renderBulkSession(); updateStorageInfo(); }
+        /* ---------- collection (gallery: photo + date only) ---------- */
+        var currentView = "tracker";
+        function renderCollection() {
+          var grid = document.getElementById("collectionGrid");
+          var empty = document.getElementById("collectionEmpty");
+          if (!grid) return;
+          var items = [];
+          // Newest date first; multiple images on one day become separate cards.
+          for (var i = state.records.length - 1; i >= 0; i--) {
+            var r = state.records[i];
+            var imgs = recImages(r.date);
+            for (var j = 0; j < imgs.length; j++) {
+              items.push({ date: r.date, src: imgs[j], idx: j });
+            }
+          }
+          empty.style.display = items.length ? "none" : "";
+          grid.innerHTML = items.map(function (it) {
+            return '<button type="button" class="collection-card" data-cdate="' + it.date + '" data-cidx="' + it.idx + '" aria-label="' + mdw(it.date) + 'のチェキを拡大">' +
+              '<img src="' + it.src + '" alt="' + mdw(it.date) + 'のチェキ" loading="lazy" />' +
+              '<span class="collection-date">' + mdw(it.date) + '</span></button>';
+          }).join("");
+        }
+        function setView(v, noScroll) {
+          currentView = v === "collection" ? "collection" : "tracker";
+          document.body.classList.toggle("view-collection", currentView === "collection");
+          document.getElementById("tabTracker").setAttribute("aria-pressed", currentView === "tracker" ? "true" : "false");
+          document.getElementById("tabCollection").setAttribute("aria-pressed", currentView === "collection" ? "true" : "false");
+          if (currentView === "collection") renderCollection();
+          if (!noScroll) window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        document.getElementById("tabTracker").addEventListener("click", function () { setView("tracker"); });
+        document.getElementById("tabCollection").addEventListener("click", function () { setView("collection"); });
+        // Menu links point at tracker sections: leave the collection view first.
+        document.querySelectorAll("#menuNav a").forEach(function (a) {
+          a.addEventListener("click", function () { if (currentView !== "tracker") setView("tracker", true); });
+        });
+        document.getElementById("collectionGrid").addEventListener("click", function (ev) {
+          var t = ev.target;
+          while (t && t !== this && !(t instanceof HTMLElement && t.getAttribute("data-cdate"))) t = t.parentNode;
+          if (!(t instanceof HTMLElement)) return;
+          var cdate = t.getAttribute("data-cdate");
+          var cidx = parseInt(t.getAttribute("data-cidx") || "0", 10) || 0;
+          var rec = state.records.filter(function (r) { return r.date === cdate; })[0];
+          if (rec && recImages(rec.date).length) openCollectionLightbox(rec, cidx);
+        });
+
+        function renderAll() { renderGuide(); renderStatus(); renderSummary(); renderCharts(); renderRecent(); renderList(); renderCollection(); updateBulkBaseUI(); renderBulkSession(); updateStorageInfo(); }
 
         /* ---------- messages ---------- */
         function showMsg(id, text, isErr) {
@@ -1941,12 +2039,15 @@
         var lbRec = null;
         var lbImages = [];
         var lbIndex = 0;
+        var lbMode = "record"; // "record" = tracker thumbnail, "collection" = date only
         function showLightboxImage() {
           if (!lbRec || !lbImages.length) return;
           if (lbIndex < 0) lbIndex = lbImages.length - 1;
           if (lbIndex >= lbImages.length) lbIndex = 0;
           document.getElementById("lightboxImg").src = lbImages[lbIndex];
-          document.getElementById("lightboxCap").textContent = mdw(lbRec.date) + " ・ 合計 " + num(lbRec.total) + " いいね";
+          document.getElementById("lightboxCap").textContent = lbMode === "collection"
+            ? mdw(lbRec.date)
+            : mdw(lbRec.date) + " ・ 合計 " + num(lbRec.total) + " いいね";
           var nav = document.getElementById("lbNav");
           if (lbImages.length > 1) {
             nav.classList.add("open");
@@ -1956,6 +2057,16 @@
           }
         }
         function openLightbox(rec, startIdx) {
+          lbMode = "record";
+          lbRec = rec;
+          lbImages = recImages(rec.date).slice();
+          lbIndex = startIdx || 0;
+          lightbox.hidden = false;
+          lightbox.classList.add("open");
+          showLightboxImage();
+        }
+        function openCollectionLightbox(rec, startIdx) {
+          lbMode = "collection";
           lbRec = rec;
           lbImages = recImages(rec.date).slice();
           lbIndex = startIdx || 0;
@@ -1969,6 +2080,7 @@
           lbRec = null;
           lbImages = [];
           lbIndex = 0;
+          lbMode = "record";
           document.getElementById("lightboxImg").removeAttribute("src");
         }
         document.getElementById("lbPrev").addEventListener("click", function () { lbIndex -= 1; showLightboxImage(); });

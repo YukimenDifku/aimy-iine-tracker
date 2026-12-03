@@ -334,6 +334,16 @@
       .collection-date {
         display: block; padding: 8px 10px; font-weight: 700; font-size: 0.92rem; text-align: center; color: var(--ink);
       }
+      /* コレクションに追加 */
+      .collection-add-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+      .collection-add-head .btn { flex: 1 1 220px; font-size: 1.02rem; min-height: 3.1rem; border-radius: 13px; }
+      .collection-add-form {
+        background: var(--surface-2); border-radius: 14px; padding: 14px; margin: 0 0 16px;
+      }
+      .collection-add-form[hidden] { display: none; }
+      .collection-add-form label.f input { background: var(--surface); }
+      .collection-add-form .col-date-note { color: var(--muted); font-size: 0.88rem; margin: 8px 0 0; }
+      .collection-add-form .col-date-note b { color: var(--ink); }
       @media (min-width: 640px) {
         .collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
       }
@@ -502,8 +512,34 @@
       <!-- コレクション：記録に付けたチェキ画像のギャラリー（写真＋日付だけ） -->
       <section class="card" id="collectionCard" aria-label="コレクション">
         <h2>コレクション</h2>
+        <div class="collection-add-head">
+          <button type="button" class="btn" id="collectionAddBtn" aria-expanded="false" aria-controls="collectionAddForm">＋ コレクションに追加</button>
+          <span class="msg" id="collectionMsg" role="status" aria-live="polite"></span>
+        </div>
+        <form class="collection-add-form" id="collectionAddForm" hidden novalidate>
+          <div class="form-grid">
+            <label class="f full">日付
+              <input type="date" id="colDate" required />
+            </label>
+            <label class="f full">写真（チェキなど／複数枚OK）
+              <input type="file" id="colImage" accept="image/*" multiple />
+            </label>
+          </div>
+          <p class="col-date-note" id="colDateNote"></p>
+          <div class="img-preview" id="colImgPreviewWrap">
+            <p class="img-count" id="colImgCountNote"></p>
+            <div class="img-thumbs" id="colImgThumbs"></div>
+            <button type="button" class="mini del" id="colRemoveImgBtn">画像をすべて外す</button>
+            <p class="img-note">保存時に自動で少し小さくして、記録帳の画像と同じ保存場所（IndexedDB）に保存されます。</p>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn" id="colAddSubmitBtn">この日付で追加する</button>
+            <button type="button" class="btn ghost" id="colCancelBtn">やめる</button>
+            <span class="msg" id="colMsg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
         <div class="collection-grid" id="collectionGrid"></div>
-        <p class="empty-note" id="collectionEmpty">まだチェキ画像がありません。「記録帳」の「今日の記録」でその日の画像を付けると、ここに写真と日付だけで並びます。</p>
+        <p class="empty-note" id="collectionEmpty">まだチェキ画像がありません。上の「＋ コレクションに追加」から日付と写真を選ぶか、「記録帳」の「今日の記録」でその日の画像を付けると、ここに写真と日付だけで並びます。</p>
       </section>
 
       <!-- 初回ガイド -->
@@ -548,7 +584,7 @@
           <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。複数枚ある日は「今日の内訳」に1枚ごとのいいねをカンマ区切りで入れると、合計が自動で計算されます。その日のチェキ画像も一緒に付けられます（1日に何枚でもOK）</li>
           <li>昔からやっていて過去の分を入れたい人は、下の「まとめて入力」を使うと、1日ずつカンマ区切りで一気に入れられます</li>
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
-          <li>上の「コレクション」タブを開くと、記録に付けたチェキ画像が写真と日付だけでギャラリー表示されます。タップすると拡大できます</li>
+          <li>上の「コレクション」タブを開くと、記録に付けたチェキ画像が写真と日付だけでギャラリー表示されます。タップすると拡大できます。コレクション画面の「＋ コレクションに追加」から、日付と写真を選んで直接追加することもできます（その日の記録に写真が付きます）</li>
         </ol>
       </section>
 
@@ -1691,6 +1727,158 @@
           var rec = state.records.filter(function (r) { return r.date === cdate; })[0];
           if (rec && recImages(rec.date).length) openCollectionLightbox(rec, cidx);
         });
+
+        /* ---------- コレクションに追加（日付＋写真 → その日の記録に添付） ---------- */
+        var colPendingImages = []; // data URLs waiting to be saved from the collection form
+        var colAddBtn = document.getElementById("collectionAddBtn");
+        var colAddForm = document.getElementById("collectionAddForm");
+        var colDateEl = document.getElementById("colDate");
+        var colImageEl = document.getElementById("colImage");
+        colDateEl.value = todayStr();
+        colDateEl.max = todayStr();
+        function colRecordFor(dateStr) {
+          return state.records.filter(function (r) { return r.date === dateStr; })[0] || null;
+        }
+        function colPrevRecordFor(dateStr) {
+          var found = null;
+          state.records.forEach(function (r) { if (r.date < dateStr) found = r; });
+          return found;
+        }
+        function updateColDateNote() {
+          var note = document.getElementById("colDateNote");
+          var d = colDateEl.value;
+          if (!isDateStr(d)) { note.textContent = "日付を選んでください。"; return; }
+          var rec = colRecordFor(d);
+          if (rec) {
+            var n = recImages(rec.date).length;
+            note.innerHTML = "<b>" + esc(mdw(d)) + "</b> の記録（合計 <b>" + num(rec.total) + "</b> いいね）に写真を追加します。" +
+              (n ? "その日にはすでに " + n + " 枚付いていて、選んだ写真が足されます。" : "");
+          } else {
+            var prev = colPrevRecordFor(d);
+            note.innerHTML = "<b>" + esc(mdw(d)) + "</b> の記録はまだありません。写真と一緒に、その日の記録を新しく作ります" +
+              (prev ? "（合計いいね数は、前の記録 " + esc(md(prev.date)) + " と同じ <b>" + num(prev.total) + "</b> で作ります。あとから「記録リスト」の編集で直せます）" : "（合計いいね数は 0 で作ります。あとから「記録リスト」の編集で直せます）") + "。";
+          }
+        }
+        function updateColImgPreview() {
+          var wrap = document.getElementById("colImgPreviewWrap");
+          var thumbs = document.getElementById("colImgThumbs");
+          thumbs.innerHTML = "";
+          if (colPendingImages.length) {
+            wrap.classList.add("open");
+            document.getElementById("colImgCountNote").textContent = colPendingImages.length + "枚 選んでいます";
+            colPendingImages.forEach(function (src, idx) {
+              var w = document.createElement("span");
+              w.className = "img-thumb-wrap";
+              var im = document.createElement("img");
+              im.src = src;
+              im.alt = "追加する画像" + (idx + 1) + "枚目のプレビュー";
+              var del = document.createElement("button");
+              del.type = "button";
+              del.className = "img-thumb-del";
+              del.setAttribute("data-col-remove-idx", String(idx));
+              del.setAttribute("aria-label", (idx + 1) + "枚目の画像を外す");
+              del.textContent = "×";
+              w.appendChild(im);
+              w.appendChild(del);
+              thumbs.appendChild(w);
+            });
+          } else {
+            wrap.classList.remove("open");
+            document.getElementById("colImgCountNote").textContent = "";
+          }
+        }
+        function resetColForm() {
+          colPendingImages = [];
+          colImageEl.value = "";
+          colDateEl.value = todayStr();
+          updateColImgPreview();
+          updateColDateNote();
+        }
+        function openColForm() {
+          colAddForm.hidden = false;
+          colAddBtn.setAttribute("aria-expanded", "true");
+          updateColDateNote();
+          colDateEl.focus();
+        }
+        function closeColForm() {
+          colAddForm.hidden = true;
+          colAddBtn.setAttribute("aria-expanded", "false");
+          resetColForm();
+        }
+        colAddBtn.addEventListener("click", function () {
+          if (colAddForm.hidden) openColForm(); else closeColForm();
+        });
+        document.getElementById("colCancelBtn").addEventListener("click", closeColForm);
+        colDateEl.addEventListener("change", updateColDateNote);
+        document.getElementById("colImgThumbs").addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (!(t instanceof HTMLElement)) return;
+          var idxAttr = t.getAttribute("data-col-remove-idx");
+          if (idxAttr === null) return;
+          var idx = parseInt(idxAttr, 10);
+          if (idx >= 0 && idx < colPendingImages.length) {
+            colPendingImages.splice(idx, 1);
+            updateColImgPreview();
+          }
+        });
+        document.getElementById("colRemoveImgBtn").addEventListener("click", function () {
+          colPendingImages = [];
+          colImageEl.value = "";
+          updateColImgPreview();
+        });
+        colImageEl.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(colImageEl.files || []);
+          if (!files.length) return;
+          var chain = Promise.resolve();
+          var added = 0;
+          var failed = 0;
+          files.forEach(function (f) {
+            chain = chain.then(function () {
+              return processOneImageFile(f).then(function (dataUrl) {
+                if (dataUrl) { colPendingImages.push(dataUrl); added += 1; }
+                else failed += 1;
+              });
+            });
+          });
+          chain.then(function () {
+            colImageEl.value = "";
+            updateColImgPreview();
+            if (added && !failed) showMsg("colMsg", "写真を" + added + "枚選びました（合計" + colPendingImages.length + "枚）。「この日付で追加する」を押すと保存されます。");
+            else if (added && failed) showMsg("colMsg", added + "枚選びました。" + failed + "枚は読み込めませんでした。", true);
+            else showMsg("colMsg", "その画像は読み込めませんでした。画像ファイルを選んでください。", true);
+          });
+        });
+        colAddForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var date = colDateEl.value;
+          if (!isDateStr(date)) { showMsg("colMsg", "日付を選んでください。", true); return; }
+          if (date > todayStr()) { showMsg("colMsg", "未来の日付は選べません。", true); return; }
+          if (!colPendingImages.length) { showMsg("colMsg", "写真を選んでください。", true); return; }
+          var rec = colRecordFor(date);
+          var created = false;
+          if (!rec) {
+            var prev = colPrevRecordFor(date);
+            rec = { date: date, total: prev ? prev.total : 0, hasImage: true };
+            state.records.push(rec);
+            sortRecords();
+            created = true;
+          }
+          var finalImages = recImages(date).slice().concat(colPendingImages);
+          rec.hasImage = true;
+          setRecImg(date, finalImages);
+          var savedOk = save();
+          var addedCount = colPendingImages.length;
+          closeColForm();
+          renderAll();
+          if (!savedOk) {
+            showMsg("collectionMsg", "保存しきれなかった可能性があります。データを書き出して整理してください。", true);
+          } else if (created) {
+            showMsg("collectionMsg", md(date) + "の記録を作って、写真を" + addedCount + "枚追加しました。コレクションに反映されています。");
+          } else {
+            showMsg("collectionMsg", md(date) + "の記録に写真を" + addedCount + "枚追加しました。コレクションに反映されています。");
+          }
+        });
+        updateColDateNote();
 
         function renderAll() { renderGuide(); renderStatus(); renderSummary(); renderCharts(); renderRecent(); renderList(); renderCollection(); updateBulkBaseUI(); renderBulkSession(); updateStorageInfo(); }
 

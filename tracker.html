@@ -324,16 +324,39 @@
       body.view-collection #installCard { display: none !important; }
       .collection-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       .collection-card {
-        border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface);
-        cursor: zoom-in; padding: 0; text-align: left; width: 100%;
+        position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface);
+      }
+      .collection-open {
+        display: block; width: 100%; border: none; background: none; padding: 0; margin: 0;
+        cursor: zoom-in; text-align: left; font: inherit; color: inherit;
       }
       .collection-card img {
         width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; background: var(--surface-2);
       }
-      .collection-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .collection-open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .collection-date {
         display: block; padding: 8px 10px; font-weight: 700; font-size: 0.92rem; text-align: center; color: var(--ink);
       }
+      /* お気に入りボタン（カード右上に重ねる） */
+      .collection-fav {
+        position: absolute; top: 8px; right: 8px; z-index: 2;
+        width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid rgba(51,38,46,0.08);
+        background: rgba(255,255,255,0.92); color: #cbb0bf; font-size: 1.3rem; line-height: 1;
+        display: flex; align-items: center; justify-content: center; cursor: pointer;
+        box-shadow: 0 2px 6px rgba(51,38,46,0.28); padding: 0;
+      }
+      .collection-fav[aria-pressed="true"] { color: var(--accent); }
+      .collection-fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      /* コレクションの絞り込み（すべて／お気に入りだけ） */
+      .collection-filter {
+        display: inline-flex; background: var(--accent-soft); border-radius: 12px; padding: 3px; gap: 3px; margin: 0 0 14px;
+      }
+      .collection-filter button {
+        border: none; background: transparent; color: var(--accent-deep); font-weight: 800; cursor: pointer;
+        border-radius: 9px; padding: 8px 14px; min-height: 2.6rem; font-size: 0.95rem;
+      }
+      .collection-filter button[aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow); color: var(--ink); }
+      .collection-filter button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       /* コレクションに追加 */
       .collection-add-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
       .collection-add-head .btn { flex: 1 1 220px; font-size: 1.02rem; min-height: 3.1rem; border-radius: 13px; }
@@ -538,7 +561,12 @@
             <span class="msg" id="colMsg" role="status" aria-live="polite"></span>
           </div>
         </form>
+        <div class="collection-filter" role="group" aria-label="コレクションの絞り込み">
+          <button type="button" id="colFilterAll" aria-pressed="true">すべて</button>
+          <button type="button" id="colFilterFav" aria-pressed="false">♥ お気に入りだけ</button>
+        </div>
         <div class="collection-grid" id="collectionGrid"></div>
+        <p class="empty-note" id="collectionFavEmpty" hidden>お気に入りはまだありません。カード右上の ♥ をタップするとお気に入りに入って、ここにだけ並べられます。</p>
         <p class="empty-note" id="collectionEmpty">まだチェキ画像がありません。上の「＋ コレクションに追加」から日付と写真を選ぶか、「記録帳」の「今日の記録」でその日の画像を付けると、ここに写真と日付だけで並びます。</p>
       </section>
 
@@ -584,7 +612,7 @@
           <li>上の「今日の記録」に合計いいね数を入れる（日付は今日が自動で入ります）。1日1回でOK。複数枚ある日は「今日の内訳」に1枚ごとのいいねをカンマ区切りで入れると、合計が自動で計算されます。その日のチェキ画像も一緒に付けられます（1日に何枚でもOK）</li>
           <li>昔からやっていて過去の分を入れたい人は、下の「まとめて入力」を使うと、1日ずつカンマ区切りで一気に入れられます</li>
           <li>記録がたまると、前回からどれくらい増えたかとグラフが見られます</li>
-          <li>上の「コレクション」タブを開くと、記録に付けたチェキ画像が写真と日付だけでギャラリー表示されます。タップすると拡大できます。コレクション画面の「＋ コレクションに追加」から、日付と写真を選んで直接追加することもできます（その日の記録に写真が付きます）</li>
+          <li>上の「コレクション」タブを開くと、記録に付けたチェキ画像が写真と日付だけでギャラリー表示されます。タップすると拡大できます。コレクション画面の「＋ コレクションに追加」から、日付と写真を選んで直接追加することもできます（その日の記録に写真が付きます）。カード右上の ♥ を押すとお気に入りに入って、「♥ お気に入りだけ」でお気に入りだけを並べて見られます</li>
         </ol>
       </section>
 
@@ -1683,27 +1711,74 @@
           }
         }
         /* ---------- collection (gallery: photo + date only) ---------- */
+        /* お気に入り：画像そのもの（データURL）のハッシュをキーにして、
+           別のlocalStorageキーに保存する。記録や画像データには手を入れないので、
+           既存ユーザーのデータはそのまま引き継がれる。 */
+        var FAV_KEY = KEY + "-favs";
+        var favSet = {};
+        var colFilter = "all"; // "all" | "fav"
+        function imgHash(src) {
+          var s = String(src);
+          var len = s.length;
+          var h1 = 5381, h2 = 0;
+          var step = Math.max(1, Math.floor(len / 2048));
+          for (var i = 0; i < len; i += step) {
+            var c = s.charCodeAt(i);
+            h1 = ((h1 << 5) + h1 + c) >>> 0;
+            h2 = (h2 * 31 + c) >>> 0;
+          }
+          return len + "-" + h1.toString(36) + h2.toString(36);
+        }
+        function favKey(date, src) { return date + "|" + imgHash(src); }
+        function isFav(date, src) { return !!favSet[favKey(date, src)]; }
+        function loadFavs() {
+          try {
+            var raw = localStorage.getItem(FAV_KEY);
+            if (!raw) return;
+            var arr = JSON.parse(raw);
+            if (Array.isArray(arr)) arr.forEach(function (k) { if (typeof k === "string") favSet[k] = true; });
+          } catch (e) { /* storage unavailable: favorites just don't persist */ }
+        }
+        function saveFavs() {
+          try { localStorage.setItem(FAV_KEY, JSON.stringify(Object.keys(favSet))); } catch (e) {}
+        }
+        function toggleFav(date, src) {
+          var k = favKey(date, src);
+          if (favSet[k]) delete favSet[k]; else favSet[k] = true;
+          saveFavs();
+        }
         var currentView = "tracker";
         function renderCollection() {
           var grid = document.getElementById("collectionGrid");
           var empty = document.getElementById("collectionEmpty");
+          var favEmpty = document.getElementById("collectionFavEmpty");
           if (!grid) return;
-          var items = [];
+          var allItems = [];
           // Newest date first; multiple images on one day become separate cards.
           for (var i = state.records.length - 1; i >= 0; i--) {
             var r = state.records[i];
             var imgs = recImages(r.date);
             for (var j = 0; j < imgs.length; j++) {
-              items.push({ date: r.date, src: imgs[j], idx: j });
+              allItems.push({ date: r.date, src: imgs[j], idx: j, fav: isFav(r.date, imgs[j]) });
             }
           }
-          empty.style.display = items.length ? "none" : "";
+          var items = colFilter === "fav" ? allItems.filter(function (it) { return it.fav; }) : allItems;
+          document.getElementById("colFilterAll").setAttribute("aria-pressed", colFilter === "all" ? "true" : "false");
+          document.getElementById("colFilterFav").setAttribute("aria-pressed", colFilter === "fav" ? "true" : "false");
+          empty.style.display = allItems.length ? "none" : "";
+          if (favEmpty) favEmpty.hidden = !(colFilter === "fav" && allItems.length && !items.length);
           grid.innerHTML = items.map(function (it) {
-            return '<button type="button" class="collection-card" data-cdate="' + it.date + '" data-cidx="' + it.idx + '" aria-label="' + mdw(it.date) + 'のチェキを拡大">' +
+            var favLabel = it.fav ? mdw(it.date) + "のチェキをお気に入りから外す" : mdw(it.date) + "のチェキをお気に入りに入れる";
+            return '<div class="collection-card">' +
+              '<button type="button" class="collection-open" data-cdate="' + it.date + '" data-cidx="' + it.idx + '" aria-label="' + mdw(it.date) + 'のチェキを拡大">' +
               '<img src="' + it.src + '" alt="' + mdw(it.date) + 'のチェキ" loading="lazy" />' +
-              '<span class="collection-date">' + mdw(it.date) + '</span></button>';
+              '<span class="collection-date">' + mdw(it.date) + '</span></button>' +
+              '<button type="button" class="collection-fav" data-favdate="' + it.date + '" data-favidx="' + it.idx + '" aria-pressed="' + (it.fav ? "true" : "false") + '" aria-label="' + favLabel + '" title="お気に入り">♥︎</button>' +
+              '</div>';
           }).join("");
         }
+        document.getElementById("colFilterAll").addEventListener("click", function () { colFilter = "all"; renderCollection(); });
+        document.getElementById("colFilterFav").addEventListener("click", function () { colFilter = "fav"; renderCollection(); });
         function setView(v, noScroll) {
           currentView = v === "collection" ? "collection" : "tracker";
           document.body.classList.toggle("view-collection", currentView === "collection");
@@ -1720,6 +1795,16 @@
         });
         document.getElementById("collectionGrid").addEventListener("click", function (ev) {
           var t = ev.target;
+          // お気に入りボタンが押されたら、拡大はせず付け外しだけする
+          var favBtn = t;
+          while (favBtn && favBtn !== this && !(favBtn instanceof HTMLElement && favBtn.getAttribute("data-favdate"))) favBtn = favBtn.parentNode;
+          if (favBtn instanceof HTMLElement && favBtn.getAttribute("data-favdate")) {
+            var fdate = favBtn.getAttribute("data-favdate");
+            var fidx = parseInt(favBtn.getAttribute("data-favidx") || "0", 10) || 0;
+            var fsrc = recImages(fdate)[fidx];
+            if (fsrc) { toggleFav(fdate, fsrc); renderCollection(); }
+            return;
+          }
           while (t && t !== this && !(t instanceof HTMLElement && t.getAttribute("data-cdate"))) t = t.parentNode;
           if (!(t instanceof HTMLElement)) return;
           var cdate = t.getAttribute("data-cdate");
@@ -2323,6 +2408,7 @@
             exportedAt: new Date().toISOString(),
             name: state.name, goal: state.goal, goalDate: state.goalDate,
             startDate: state.startDate, onboarded: state.onboarded,
+            favorites: Object.keys(favSet),
             records: state.records.map(function (r) {
               var c = { date: r.date, total: r.total };
               if (r.parts) c.parts = r.parts;
@@ -2347,12 +2433,15 @@
         importConfirmBtn.className = "btn danger";
         importConfirmBtn.textContent = "今の記録と置き換えて読み込む";
         importConfirmBtn.hidden = true;
+        var pendingImportFavs = null; // favorites list from the import file
         importConfirmBtn.addEventListener("click", function () {
           if (!pendingImport) return;
           state = pendingImport;
           imgStore = pendingImportImages || {};
+          if (pendingImportFavs) { favSet = pendingImportFavs; saveFavs(); }
           pendingImport = null;
           pendingImportImages = null;
+          pendingImportFavs = null;
           importConfirmBtn.hidden = true;
           stopEdit();
           syncAllImagesToDB();
@@ -2395,11 +2484,15 @@
               if (!cleaned.records.length) throw new Error("empty");
               pendingImport = cleaned;
               pendingImportImages = importedImages;
+              var importedFavs = {};
+              if (Array.isArray(d.favorites)) d.favorites.forEach(function (k) { if (typeof k === "string") importedFavs[k] = true; });
+              pendingImportFavs = importedFavs;
               importConfirmBtn.hidden = false;
               showMsg("dataMsg", cleaned.records.length + "件の記録が入ったファイルです。読み込むと今の記録は置き換わります。よければボタンを押してください。", true);
             } catch (e) {
               pendingImport = null;
               pendingImportImages = null;
+              pendingImportFavs = null;
               importConfirmBtn.hidden = true;
               showMsg("dataMsg", "そのファイルは読み込めませんでした。書き出したJSONファイルを選んでください。", true);
             }
@@ -2413,6 +2506,8 @@
           if (wipeBtn.getAttribute("data-armed") === "1") {
             state.records = [];
             imgStore = {};
+            favSet = {};
+            saveFavs();
             if (idbAvailable) idbClear().catch(function () {});
             save();
             stopEdit();
@@ -2593,6 +2688,7 @@
 
         /* ---------- init ---------- */
         load();
+        loadFavs();
         bulkStartEl.max = todayStr();
         bulkStartEl.value = state.startDate || (state.records.length ? state.records[0].date : todayStr());
         renderSettings();

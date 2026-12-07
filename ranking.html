@@ -338,6 +338,86 @@
       }
       .hidden { display: none !important; }
 
+      /* ---- tabs ---- */
+      .tabs {
+        display: flex;
+        gap: 6px;
+        margin: 20px 0 4px;
+        padding: 5px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        box-shadow: var(--shadow);
+      }
+      .tab-btn {
+        flex: 1;
+        border: none;
+        background: transparent;
+        color: var(--text-sub);
+        font-size: 0.98rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 8px 10px;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .tab-btn.is-active {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      /* ---- my ranking ---- */
+      .my-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .my-head .name-wrap {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+        line-height: 1.35;
+      }
+      .move-btns {
+        flex: none;
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .move-btn {
+        width: 44px;
+        min-height: 2.75rem;
+        padding: 0;
+        border-radius: 10px;
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        color: var(--accent-strong);
+        font-size: 0.95rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .move-btn:not(:disabled):active { background: var(--accent-soft); }
+      .move-btn:disabled { opacity: 0.3; cursor: default; }
+      .my-actions {
+        margin-top: 16px;
+        text-align: center;
+      }
+      .reset-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 20px;
+        border-radius: 999px;
+        border: 1.5px solid var(--accent);
+        background: transparent;
+        color: var(--accent-strong);
+        font-size: 0.92rem;
+        font-weight: 700;
+      }
+      .reset-btn:active { background: var(--accent-soft); }
+
       footer {
         margin-top: 36px;
         text-align: center;
@@ -353,6 +433,12 @@
         <p class="lead">好きなキャラに1票入れて応援しよう。みんなの投票がそのままランキングに反映されます。</p>
       </header>
 
+      <nav class="tabs" role="tablist" aria-label="ランキングの切り替え">
+        <button type="button" class="tab-btn is-active" id="tabAll" role="tab" aria-selected="true" aria-controls="panelAll">みんなのランキング</button>
+        <button type="button" class="tab-btn" id="tabMine" role="tab" aria-selected="false" aria-controls="panelMine">自分のランキング</button>
+      </nav>
+
+      <div id="panelAll" role="tabpanel" aria-labelledby="tabAll">
       <div class="stats-bar">
         <div class="total-votes">総投票数<strong id="totalVotes">―</strong>票</div>
         <button type="button" class="refresh-btn" id="refreshBtn">↻ 更新</button>
@@ -374,6 +460,18 @@
         <div class="status-box hidden" id="emptyBox">まだ投票がありません。最初の1票を入れてみよう！</div>
         <div class="ranking-list" id="rankingList"></div>
       </section>
+      </div>
+
+      <div id="panelMine" role="tabpanel" aria-labelledby="tabMine" class="hidden">
+        <section aria-labelledby="myHeading">
+          <h2 id="myHeading">自分のランキング</h2>
+          <p class="note">▲▼ボタンで順番を入れ替えて、自分だけの1位〜5位をつけよう。並び順はこのブラウザに保存され、他の人には見えません。</p>
+          <div class="ranking-list" id="myRankingList"></div>
+          <div class="my-actions">
+            <button type="button" class="reset-btn" id="resetMyBtn">↺ 並び順をリセット</button>
+          </div>
+        </section>
+      </div>
 
       <footer>投票データはみんなで共有され、ページを開くたびに最新の結果が表示されます。</footer>
     </div>
@@ -629,7 +727,128 @@
 
         refreshBtn.addEventListener("click", function () { fetchVotes(true); });
 
+        /* ---- my ranking (personal, saved in this browser only) ---- */
+        var LS_MY_ORDER = "oshi_ranking_my_order";
+        var tabAll = document.getElementById("tabAll");
+        var tabMine = document.getElementById("tabMine");
+        var panelAll = document.getElementById("panelAll");
+        var panelMine = document.getElementById("panelMine");
+        var myRankingList = document.getElementById("myRankingList");
+        var resetMyBtn = document.getElementById("resetMyBtn");
+        var myOrder = loadMyOrder();
+
+        function loadMyOrder() {
+          try {
+            var raw = localStorage.getItem(LS_MY_ORDER);
+            if (raw) {
+              var arr = JSON.parse(raw);
+              if (Object.prototype.toString.call(arr) === "[object Array]" && arr.length === CANDIDATES.length) {
+                var ok = true;
+                CANDIDATES.forEach(function (c) { if (arr.indexOf(c) === -1) ok = false; });
+                if (ok) return arr.slice();
+              }
+            }
+          } catch (e) { /* ignore */ }
+          return CANDIDATES.slice();
+        }
+
+        function saveMyOrder() {
+          try {
+            localStorage.setItem(LS_MY_ORDER, JSON.stringify(myOrder));
+          } catch (e) { /* ignore */ }
+        }
+
+        function moveMy(idx, dir) {
+          var j = idx + dir;
+          if (j < 0 || j >= myOrder.length) return;
+          var tmp = myOrder[idx];
+          myOrder[idx] = myOrder[j];
+          myOrder[j] = tmp;
+          saveMyOrder();
+          renderMyRanking();
+        }
+
+        function renderMyRanking() {
+          myRankingList.innerHTML = "";
+          myOrder.forEach(function (c, idx) {
+            var rank = idx + 1;
+            var parts = splitName(c);
+
+            var row = document.createElement("div");
+            row.className = "rank-row" + (rank <= 3 ? " top" + rank : "");
+
+            var head = document.createElement("div");
+            head.className = "my-head";
+
+            var badge = document.createElement("span");
+            badge.className = "rank-badge";
+            badge.textContent = rank;
+
+            var avatar = document.createElement("span");
+            avatar.className = "avatar";
+            avatar.style.background = AVATAR_COLORS[CANDIDATES.indexOf(c) % AVATAR_COLORS.length];
+            avatar.textContent = parts.name.charAt(0);
+            avatar.setAttribute("aria-hidden", "true");
+
+            var nameWrap = document.createElement("span");
+            nameWrap.className = "name-wrap";
+            var nm = document.createElement("span");
+            nm.className = "rank-name";
+            nm.textContent = parts.name;
+            var wk = document.createElement("span");
+            wk.className = "rank-work";
+            wk.textContent = parts.work;
+            nameWrap.appendChild(nm);
+            nameWrap.appendChild(wk);
+
+            var btns = document.createElement("span");
+            btns.className = "move-btns";
+            var up = document.createElement("button");
+            up.type = "button";
+            up.className = "move-btn";
+            up.textContent = "▲";
+            up.disabled = idx === 0;
+            up.setAttribute("aria-label", parts.name + "を1つ上へ移動");
+            up.addEventListener("click", function () { moveMy(idx, -1); });
+            var down = document.createElement("button");
+            down.type = "button";
+            down.className = "move-btn";
+            down.textContent = "▼";
+            down.disabled = idx === myOrder.length - 1;
+            down.setAttribute("aria-label", parts.name + "を1つ下へ移動");
+            down.addEventListener("click", function () { moveMy(idx, 1); });
+            btns.appendChild(up);
+            btns.appendChild(down);
+
+            head.appendChild(badge);
+            head.appendChild(avatar);
+            head.appendChild(nameWrap);
+            head.appendChild(btns);
+            row.appendChild(head);
+            myRankingList.appendChild(row);
+          });
+        }
+
+        function showTab(which) {
+          var showAll = which === "all";
+          tabAll.classList.toggle("is-active", showAll);
+          tabMine.classList.toggle("is-active", !showAll);
+          tabAll.setAttribute("aria-selected", showAll ? "true" : "false");
+          tabMine.setAttribute("aria-selected", showAll ? "false" : "true");
+          panelAll.classList.toggle("hidden", !showAll);
+          panelMine.classList.toggle("hidden", showAll);
+        }
+
+        tabAll.addEventListener("click", function () { showTab("all"); });
+        tabMine.addEventListener("click", function () { showTab("mine"); });
+        resetMyBtn.addEventListener("click", function () {
+          myOrder = CANDIDATES.slice();
+          saveMyOrder();
+          renderMyRanking();
+        });
+
         renderVoteGrid();
+        renderMyRanking();
         fetchVotes(true);
       })();
     </script>

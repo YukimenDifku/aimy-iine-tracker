@@ -69,7 +69,7 @@
         font-size: 16px;
         line-height: 1.6;
       }
-      button, select, input { font: inherit; color: inherit; }
+      button, select, input, textarea { font: inherit; color: inherit; }
       button, [role="button"], select, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
       main { max-width: 760px; margin: 0 auto; padding: 20px 16px 56px; }
       h1 { font-size: 1.55rem; font-weight: 800; margin: 4px 0 2px; letter-spacing: 0.01em; }
@@ -373,6 +373,38 @@
       .collection-add-form label.f input { background: var(--surface); }
       .collection-add-form .col-date-note { color: var(--muted); font-size: 0.88rem; margin: 8px 0 0; }
       .collection-add-form .col-date-note b { color: var(--ink); }
+
+      /* コメントビュー */
+      #commentsCard { display: none; }
+      body.view-comments #commentsCard { display: block; }
+      body.view-comments #setupGuide,
+      body.view-comments #introCard,
+      body.view-comments .layout-main,
+      body.view-comments #listCard,
+      body.view-comments .layout-bottom,
+      body.view-comments #installCard { display: none !important; }
+      .comment-guide { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; }
+      label.f textarea {
+        display: block; width: 100%; margin-top: 4px; padding: 8px 12px;
+        border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+        font-weight: 500; resize: vertical; min-height: 6rem; line-height: 1.6;
+      }
+      label.f textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+      .comment-count { text-align: right; color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+      .comment-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+      .comment-list:empty { margin-top: 0; }
+      .comment-row { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
+      .comment-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+      .comment-name { font-weight: 800; overflow-wrap: anywhere; }
+      .comment-date { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
+      .comment-body { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .comment-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+      .comment-actions:empty { margin-top: 0; }
+      .comment-confirm {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px;
+      }
+      .comment-confirm-text { font-weight: 700; font-size: 0.92rem; margin-right: auto; }
       @media (min-width: 640px) {
         .collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
       }
@@ -496,7 +528,7 @@
         .menu-btn span, .menu-overlay, .menu-drawer { transition: none; }
       }
     </style>
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="manifest.webmanifest" />
 </head>
   <body>
     <!-- ハンバーガーメニュー -->
@@ -522,6 +554,7 @@
         <li><a href="#settingsCard"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/></svg></span>設定</a></li>
         <li><a href="#dataCard"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg></span>データの管理</a></li>
         <li><a href="#installCard"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>ホーム画面に追加</a></li>
+        <li><a href="#commentsCard" data-view-link="comments"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>コメント</a></li>
       </ul>
       <p class="menu-foot">タップすると、その項目までスクロールします。</p>
     </nav>
@@ -533,10 +566,11 @@
         <a class="btn sub small" href="index.html">初めての方はこちら → 紹介ページ</a>
       </div>
 
-      <!-- 表示切り替え：記録帳／コレクション -->
+      <!-- 表示切り替え：記録帳／コレクション／コメント -->
       <div class="view-tabs" role="group" aria-label="表示切り替え">
         <button type="button" id="tabTracker" aria-pressed="true">記録帳</button>
         <button type="button" id="tabCollection" aria-pressed="false">コレクション</button>
+        <button type="button" id="tabComments" aria-pressed="false">コメント</button>
       </div>
 
       <!-- コレクション：記録に付けたチェキ画像のギャラリー（写真＋日付だけ） -->
@@ -575,6 +609,31 @@
         <div class="collection-grid" id="collectionGrid"></div>
         <p class="empty-note" id="collectionFavEmpty" hidden>お気に入りはまだありません。カード右上の ♥ をタップするとお気に入りに入って、ここにだけ並べられます。</p>
         <p class="empty-note" id="collectionEmpty">まだチェキ画像がありません。上の「＋ コレクションに追加」から日付と写真を選ぶか、「記録帳」の「今日の記録」でその日の画像を付けると、ここに写真と日付だけで並びます。</p>
+      </section>
+
+      <!-- コメント：サイト全体のコメント欄（みんなで共有） -->
+      <section class="card" id="commentsCard" aria-label="コメント">
+        <h2>コメント</h2>
+        <p class="comment-guide">感想や、こんな機能がほしい等のリクエストはこちらへ</p>
+        <form id="commentForm" novalidate>
+          <div class="form-grid">
+            <label class="f full">名前（任意・未入力なら「名無し」）
+              <input type="text" id="commentName" placeholder="名無し" autocomplete="off" maxlength="50" />
+            </label>
+            <label class="f full">コメント
+              <textarea id="commentBody" rows="4" maxlength="500" placeholder="感想やリクエストを書いてください" aria-describedby="commentCount"></textarea>
+            </label>
+          </div>
+          <div class="comment-count num" id="commentCount">0 / 500文字</div>
+          <div class="form-actions">
+            <button type="submit" class="btn" id="commentSubmit">投稿する</button>
+            <span class="msg" id="commentMsg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+        <p class="empty-note" id="commentsLoading" hidden>読み込み中…</p>
+        <p class="empty-note" id="commentsError" role="alert" hidden></p>
+        <p class="empty-note" id="commentsEmpty" hidden>まだコメントがありません。最初のコメントを書いてみてください。</p>
+        <div class="comment-list" id="commentList"></div>
       </section>
 
       <!-- 初回ガイド -->
@@ -1018,6 +1077,9 @@
                   return rec;
                 });
               state.onboarded = typeof d.onboarded === "boolean" ? d.onboarded : (state.name !== "" || state.records.length > 0);
+              // コメント機能の本人確認トークン（同じキーに保存される識別子）。
+              // 記録データとは別物として読み書きし、既存の記録には影響しない。
+              if (typeof d.token === "string" && d.token) state.token = d.token;
               sortRecords();
             }
           } catch (e) { /* storage unavailable: run in-memory */ }
@@ -1030,6 +1092,7 @@
               toSave = {
                 name: state.name, goal: state.goal, goalDate: state.goalDate,
                 startDate: state.startDate, onboarded: state.onboarded,
+                token: state.token,
                 records: state.records.map(function (r) {
                   var c = { date: r.date, total: r.total };
                   if (r.parts) c.parts = r.parts;
@@ -1813,18 +1876,26 @@
         document.getElementById("colFilterAll").addEventListener("click", function () { colFilter = "all"; renderCollection(); });
         document.getElementById("colFilterFav").addEventListener("click", function () { colFilter = "fav"; renderCollection(); });
         function setView(v, noScroll) {
-          currentView = v === "collection" ? "collection" : "tracker";
+          currentView = v === "collection" ? "collection" : (v === "comments" ? "comments" : "tracker");
           document.body.classList.toggle("view-collection", currentView === "collection");
+          document.body.classList.toggle("view-comments", currentView === "comments");
           document.getElementById("tabTracker").setAttribute("aria-pressed", currentView === "tracker" ? "true" : "false");
           document.getElementById("tabCollection").setAttribute("aria-pressed", currentView === "collection" ? "true" : "false");
+          document.getElementById("tabComments").setAttribute("aria-pressed", currentView === "comments" ? "true" : "false");
           if (currentView === "collection") renderCollection();
+          if (currentView === "comments") fetchComments();
           if (!noScroll) window.scrollTo({ top: 0, behavior: "smooth" });
         }
         document.getElementById("tabTracker").addEventListener("click", function () { setView("tracker"); });
         document.getElementById("tabCollection").addEventListener("click", function () { setView("collection"); });
+        document.getElementById("tabComments").addEventListener("click", function () { setView("comments"); });
         // Menu links point at tracker sections: leave the collection view first.
+        // The コメント link switches to the comments view instead.
         document.querySelectorAll("#menuNav a").forEach(function (a) {
-          a.addEventListener("click", function () { if (currentView !== "tracker") setView("tracker", true); });
+          a.addEventListener("click", function () {
+            if (a.getAttribute("data-view-link") === "comments") setView("comments", true);
+            else if (currentView !== "tracker") setView("tracker", true);
+          });
         });
         document.getElementById("collectionGrid").addEventListener("click", function (ev) {
           var t = ev.target;
@@ -1844,6 +1915,336 @@
           var cidx = parseInt(t.getAttribute("data-cidx") || "0", 10) || 0;
           var rec = state.records.filter(function (r) { return r.date === cdate; })[0];
           if (rec && recImages(rec.date).length) openCollectionLightbox(rec, cidx);
+        });
+
+        /* ---------- コメント（サイト全体のコメント欄） ----------
+           推しキャラランキングと同じ Supabase プロジェクトの tracker_comments
+           テーブルを使う。記録・グラフ・コレクションのデータとは完全に別で、
+           そちらには一切触らない。 */
+        var SB_URL = "https://xntbjetjijhvjzthhdqn.supabase.co";
+        var SB_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhudGJqZXRqaWpodmp6dGhoZHFuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MTE4OTgsImV4cCI6MjExMjE4Nzg5OH0.IN4bxaQdQYgPn-4ltdhZXWZjSrI-x6MfIIo1IZL9iiQ";
+
+        /* 本人確認トークン：記録帳の保存キー（aimy-iine-tracker-minna-v1）の
+           中に識別子（token）があればそれを使い、なければ新しい UUID を作って
+           同じキー配下に保存する。記録の内容は書き換えず、token だけを足す。 */
+        var commentTokenCache = null;
+        function genCommentUUID() {
+          if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+          return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (ch) {
+            var r = (Math.random() * 16) | 0;
+            var v = ch === "x" ? r : (r & 0x3) | 0x8;
+            return v.toString(16);
+          });
+        }
+        function getCommentToken() {
+          if (commentTokenCache) return commentTokenCache;
+          var t = null;
+          try {
+            var raw = localStorage.getItem(KEY);
+            if (raw) {
+              var d = JSON.parse(raw);
+              if (d && typeof d.token === "string" && d.token) t = d.token;
+            }
+          } catch (e) { /* storage unavailable */ }
+          if (!t) {
+            t = genCommentUUID();
+            try {
+              var raw2 = localStorage.getItem(KEY);
+              var obj = {};
+              if (raw2) { try { obj = JSON.parse(raw2) || {}; } catch (e2) { obj = {}; } }
+              if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+                obj.token = t;
+                localStorage.setItem(KEY, JSON.stringify(obj));
+              }
+            } catch (e3) { /* storage unavailable: token lives in memory this session */ }
+          }
+          commentTokenCache = t;
+          // save() が次に記録を書き出すときも token が残るようにしておく
+          try { state.token = t; } catch (e4) {}
+          return t;
+        }
+        function tcHeaders(withJson) {
+          var h = {
+            "apikey": SB_ANON,
+            "Authorization": "Bearer " + SB_ANON,
+            "x-voter-token": getCommentToken()
+          };
+          if (withJson) h["Content-Type"] = "application/json";
+          return h;
+        }
+
+        var commentForm = document.getElementById("commentForm");
+        var commentNameInput = document.getElementById("commentName");
+        var commentBodyInput = document.getElementById("commentBody");
+        var commentCountEl = document.getElementById("commentCount");
+        var commentSubmitBtn = document.getElementById("commentSubmit");
+        var commentMsgEl = document.getElementById("commentMsg");
+        var commentListEl = document.getElementById("commentList");
+        var commentsLoadingEl = document.getElementById("commentsLoading");
+        var commentsErrorEl = document.getElementById("commentsError");
+        var commentsEmptyEl = document.getElementById("commentsEmpty");
+
+        var tcRows = [];
+        var tcLoaded = false;
+        var tcFetching = false;
+        var tcPosting = false;
+        var tcDeletingId = null;
+        var tcConfirmingId = null;
+        var tcSignature = "";
+
+        function showCommentMsg(text, isErr) {
+          commentMsgEl.textContent = text;
+          commentMsgEl.className = "msg" + (isErr ? " err" : "");
+        }
+        function formatCommentDate(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return "";
+          return d.toLocaleString("ja-JP", {
+            year: "numeric", month: "numeric", day: "numeric",
+            hour: "2-digit", minute: "2-digit"
+          });
+        }
+        function tcCaptureScroll() {
+          return window.scrollY || document.documentElement.scrollTop || 0;
+        }
+        function tcRestoreScroll(y) {
+          if (Math.abs(tcCaptureScroll() - y) > 1) window.scrollTo(0, y);
+        }
+
+        /* 一覧は textContent だけで組み立てるので、コメント本文が HTML として
+           解釈されることはない。再描画の前後でスクロール位置を保つ。 */
+        function renderComments(rows) {
+          var scrollBefore = tcCaptureScroll();
+          tcRows = rows;
+          commentListEl.innerHTML = "";
+          rows.forEach(function (r) {
+            var rowEl = document.createElement("div");
+            rowEl.className = "comment-row";
+
+            var meta = document.createElement("div");
+            meta.className = "comment-meta";
+            var nameEl = document.createElement("span");
+            nameEl.className = "comment-name";
+            nameEl.textContent = (r && r.name) ? String(r.name) : "名無し";
+            var dateEl = document.createElement("span");
+            dateEl.className = "comment-date num";
+            dateEl.textContent = r && r.created_at ? formatCommentDate(r.created_at) : "";
+            meta.appendChild(nameEl);
+            meta.appendChild(dateEl);
+
+            var bodyEl = document.createElement("p");
+            bodyEl.className = "comment-body";
+            bodyEl.textContent = r && r.body ? String(r.body) : "";
+
+            rowEl.appendChild(meta);
+            rowEl.appendChild(bodyEl);
+
+            // 自分のコメントにだけ削除ボタンを出す（is_mine は fetchComments が
+            // トークン一致の ID だけを別途問い合わせて付けた印）
+            var isMine = !!(r && r.is_mine);
+            if (isMine && r.id !== undefined && r.id !== null) {
+              (function (commentId) {
+                if (tcConfirmingId !== null && String(tcConfirmingId) === String(commentId)) {
+                  var confirmBox = document.createElement("div");
+                  confirmBox.className = "comment-confirm";
+                  confirmBox.setAttribute("role", "alertdialog");
+                  confirmBox.setAttribute("aria-label", "コメント削除の確認");
+                  var confirmText = document.createElement("span");
+                  confirmText.className = "comment-confirm-text";
+                  confirmText.textContent = "このコメントを削除しますか？";
+                  var confirmBtn = document.createElement("button");
+                  confirmBtn.type = "button";
+                  confirmBtn.className = "btn danger small";
+                  confirmBtn.textContent = tcDeletingId !== null && String(tcDeletingId) === String(commentId) ? "削除中…" : "削除する";
+                  confirmBtn.disabled = tcDeletingId !== null;
+                  confirmBtn.addEventListener("click", function () { deleteComment(commentId); });
+                  var cancelBtn = document.createElement("button");
+                  cancelBtn.type = "button";
+                  cancelBtn.className = "btn ghost small";
+                  cancelBtn.textContent = "キャンセル";
+                  cancelBtn.disabled = tcDeletingId !== null;
+                  cancelBtn.addEventListener("click", function () {
+                    tcConfirmingId = null;
+                    renderComments(tcRows);
+                  });
+                  confirmBox.appendChild(confirmText);
+                  confirmBox.appendChild(confirmBtn);
+                  confirmBox.appendChild(cancelBtn);
+                  rowEl.appendChild(confirmBox);
+                } else {
+                  var actions = document.createElement("div");
+                  actions.className = "comment-actions";
+                  var delBtn = document.createElement("button");
+                  delBtn.type = "button";
+                  delBtn.className = "mini del";
+                  delBtn.textContent = "削除";
+                  delBtn.setAttribute("aria-label", "自分のコメントを削除");
+                  delBtn.disabled = tcDeletingId !== null;
+                  delBtn.addEventListener("click", function () {
+                    tcConfirmingId = commentId;
+                    renderComments(tcRows);
+                  });
+                  actions.appendChild(delBtn);
+                  rowEl.appendChild(actions);
+                }
+              })(r.id);
+            }
+            commentListEl.appendChild(rowEl);
+          });
+          commentsEmptyEl.hidden = rows.length !== 0;
+          tcRestoreScroll(scrollBefore);
+        }
+
+        function computeCommentSignature(rows) {
+          var parts = [];
+          (rows || []).forEach(function (r) {
+            parts.push([
+              r && r.id !== undefined && r.id !== null ? String(r.id) : "",
+              r && r.created_at ? String(r.created_at) : "",
+              r && r.name ? String(r.name) : "",
+              r && r.body ? String(r.body) : "",
+              r && r.is_mine ? "1" : "0"
+            ].join("\u0001"));
+          });
+          return parts.join("\u0002");
+        }
+
+        function fetchComments(options) {
+          var silent = !!(options && options.silent);
+          if (tcFetching) return Promise.resolve();
+          tcFetching = true;
+          if (!silent) {
+            if (!tcRows.length) commentsLoadingEl.hidden = false;
+            commentsErrorEl.hidden = true;
+          }
+          var listRows = [];
+          return fetch(SB_URL + "/rest/v1/tracker_comments?select=id,name,body,created_at&order=created_at.desc&limit=100", {
+            method: "GET",
+            headers: tcHeaders(false)
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          }).then(function (rows) {
+            listRows = Array.isArray(rows) ? rows : [];
+            // 自分のコメントの判定：このブラウザのトークンと一致する ID だけを
+            // 問い合わせる。他の人のトークンがこちらに返ってくることはない。
+            var mineUrl = SB_URL + "/rest/v1/tracker_comments?select=id&token=eq." + encodeURIComponent(getCommentToken()) + "&limit=100";
+            return fetch(mineUrl, {
+              method: "GET",
+              headers: tcHeaders(false)
+            }).then(function (res) {
+              if (!res.ok) return [];
+              return res.json().catch(function () { return []; });
+            }).catch(function () { return []; });
+          }).then(function (mineRows) {
+            var mineIds = {};
+            if (Array.isArray(mineRows)) {
+              mineRows.forEach(function (r) {
+                if (r && r.id !== undefined && r.id !== null) mineIds[String(r.id)] = true;
+              });
+            }
+            listRows.forEach(function (r) {
+              r.is_mine = !!(r && r.id !== undefined && r.id !== null && mineIds[String(r.id)]);
+            });
+            tcLoaded = true;
+            commentsLoadingEl.hidden = true;
+            var sig = computeCommentSignature(listRows);
+            if (!silent || sig !== tcSignature) {
+              tcSignature = sig;
+              renderComments(listRows);
+            } else {
+              // 自動更新で変化がなければ一覧を作り直さない
+              tcRows = listRows;
+            }
+          }).catch(function () {
+            commentsLoadingEl.hidden = true;
+            if (!silent) {
+              commentsErrorEl.textContent = "コメントの読み込みに失敗しました。通信環境を確認して、もう一度タブを切り替えてお試しください。";
+              commentsErrorEl.hidden = false;
+            }
+            // 自動更新の失敗は今の一覧をそのまま残し、次回に再試行する
+          }).then(function () {
+            tcFetching = false;
+          });
+        }
+
+        function deleteComment(id) {
+          if (tcDeletingId !== null) return;
+          tcDeletingId = id;
+          renderComments(tcRows);
+          return fetch(SB_URL + "/rest/v1/tracker_comments?id=eq." + encodeURIComponent(id), {
+            method: "DELETE",
+            headers: tcHeaders(false)
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            tcDeletingId = null;
+            tcConfirmingId = null;
+            showCommentMsg("コメントを削除しました。", false);
+            return fetchComments();
+          }).catch(function () {
+            tcDeletingId = null;
+            renderComments(tcRows);
+            showCommentMsg("コメントの削除に失敗しました。通信環境を確認してもう一度お試しください。", true);
+          });
+        }
+
+        function updateCommentCount() {
+          commentCountEl.textContent = commentBodyInput.value.length + " / 500文字";
+        }
+        commentBodyInput.addEventListener("input", updateCommentCount);
+
+        commentForm.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          if (tcPosting) return;
+          var body = commentBodyInput.value.trim();
+          if (!body) {
+            showCommentMsg("コメントを入力してください。", true);
+            commentBodyInput.focus();
+            return;
+          }
+          if (body.length > 500) {
+            showCommentMsg("コメントは500文字までです。", true);
+            commentBodyInput.focus();
+            return;
+          }
+          var name = commentNameInput.value.trim() || "名無し";
+          tcPosting = true;
+          commentSubmitBtn.disabled = true;
+          commentSubmitBtn.textContent = "投稿中…";
+          showCommentMsg("", false);
+          fetch(SB_URL + "/rest/v1/tracker_comments", {
+            method: "POST",
+            headers: tcHeaders(true),
+            body: JSON.stringify({ name: name, body: body, token: getCommentToken() })
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            commentNameInput.value = "";
+            commentBodyInput.value = "";
+            updateCommentCount();
+            showCommentMsg("投稿しました！ありがとうございます。", false);
+            return fetchComments();
+          }).catch(function () {
+            showCommentMsg("投稿に失敗しました。通信環境を確認してもう一度お試しください。", true);
+          }).then(function () {
+            tcPosting = false;
+            commentSubmitBtn.disabled = false;
+            commentSubmitBtn.textContent = "投稿する";
+          });
+        });
+
+        /* コメント表示中だけ25秒ごとに静かに自動更新する。フォームは一覧とは
+           別の要素なので書きかけの下書きは消えず、再描画してもスクロール位置は
+           保たれる。投稿中・削除中・削除確認の表示中は割り込まない。 */
+        var COMMENTS_REFRESH_MS = 25000;
+        function refreshCommentsSilent() {
+          if (currentView !== "comments" || !tcLoaded) return;
+          if (typeof document !== "undefined" && document.hidden) return;
+          if (tcPosting || tcDeletingId !== null || tcConfirmingId !== null) return;
+          fetchComments({ silent: true });
+        }
+        setInterval(refreshCommentsSilent, COMMENTS_REFRESH_MS);
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) refreshCommentsSilent();
         });
 
         /* ---------- コレクションに追加（日付＋写真 → その日の記録に添付） ---------- */
@@ -2469,7 +2870,10 @@
         var pendingImportFavs = null; // favorites list from the import file
         importConfirmBtn.addEventListener("click", function () {
           if (!pendingImport) return;
+          var keepToken = state.token;
           state = pendingImport;
+          // 読み込みで記録を置き換えても、コメントの本人確認トークンは引き継ぐ
+          if (keepToken) state.token = keepToken;
           imgStore = pendingImportImages || {};
           if (pendingImportFavs) { favSet = pendingImportFavs; saveFavs(); }
           pendingImport = null;
@@ -2791,7 +3195,7 @@
         });
       })();
     </script>
-  <script data-goatcounter="https://yukimendifku.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}</script>
+  <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script>
+<script data-goatcounter="https://yukimendifku.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

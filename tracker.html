@@ -398,13 +398,31 @@
       .comment-name { font-weight: 800; overflow-wrap: anywhere; }
       .comment-date { color: var(--muted); font-size: 0.85rem; margin-left: auto; }
       .comment-body { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-      .comment-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+      .comment-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
       .comment-actions:empty { margin-top: 0; }
       .comment-confirm {
         display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;
         background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px;
       }
       .comment-confirm-text { font-weight: 700; font-size: 0.92rem; margin-right: auto; }
+      /* 返信（階層は1段まで：親の下にインデントしてぶら下げる） */
+      .comment-thread { display: flex; flex-direction: column; }
+      .comment-replies { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0 20px; }
+      .comment-row.is-reply { background: var(--surface); border: 1px solid var(--line); }
+      .comment-reply-form {
+        margin-top: 10px; background: var(--surface); border: 1.5px solid var(--line);
+        border-radius: 12px; padding: 12px;
+      }
+      .comment-reply-form label.f + label.f { margin-top: 10px; }
+      .comment-reply-form .form-actions { margin-top: 10px; }
+      /* 管理モードのバナー（管理モード中だけ表示） */
+      .admin-banner {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--accent-soft); border: 1.5px solid var(--accent);
+        border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-weight: 800;
+      }
+      .admin-banner[hidden] { display: none; }
+      .admin-banner .btn { margin-left: auto; }
       @media (min-width: 640px) {
         .collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
       }
@@ -614,6 +632,10 @@
       <!-- コメント：サイト全体のコメント欄（みんなで共有） -->
       <section class="card" id="commentsCard" aria-label="コメント">
         <h2>コメント</h2>
+        <div class="admin-banner" id="adminBanner" hidden>
+          <span>管理モード中</span>
+          <button type="button" class="btn ghost small" id="adminExitBtn">終了</button>
+        </div>
         <p class="comment-guide">感想や、こんな機能がほしい等のリクエストはこちらへ</p>
         <form id="commentForm" novalidate>
           <div class="form-grid">
@@ -1973,6 +1995,41 @@
           return h;
         }
 
+        /* ---------- 管理者モード（合言葉） ----------
+           推しキャラランキングと同じ方式。URL の ?kanri= または #kanri= に
+           合言葉が付いていたら sessionStorage に保存し、URL からは
+           history.replaceState で消す。合言葉そのものはページ内に書かない。
+           管理モード中は全コメント・返信に削除ボタンが出て、削除は
+           admin_delete_tracker_comment（RPC）経由で行う。通常の訪問者には
+           管理 UI を一切見せない。 */
+        var TC_ADMIN_KEY = "aimy_tracker_admin_pass";
+        function getAdminPass() {
+          try { return sessionStorage.getItem(TC_ADMIN_KEY) || ""; } catch (e) { return ""; }
+        }
+        function isAdminMode() { return !!getAdminPass(); }
+        (function captureAdminPass() {
+          try {
+            var pass = "";
+            var search = window.location.search || "";
+            var m = /[?&]kanri=([^&]*)/.exec(search);
+            if (m) pass = decodeURIComponent(m[1] || "");
+            if (!pass) {
+              var hm = /[#&]kanri=([^&]*)/.exec(window.location.hash || "");
+              if (hm) pass = decodeURIComponent(hm[1] || "");
+            }
+            if (!pass) return;
+            try { sessionStorage.setItem(TC_ADMIN_KEY, pass); } catch (e2) { /* ignore */ }
+            var cleanSearch = search.replace(/([?&])kanri=[^&]*&?/g, "$1").replace(/[?&]$/, "");
+            var cleanHash = (window.location.hash || "")
+              .replace(/([#&])kanri=[^&]*&?/g, "$1")
+              .replace(/&$/, "")
+              .replace(/^#$/, "");
+            try {
+              history.replaceState(null, "", window.location.pathname + cleanSearch + cleanHash);
+            } catch (e3) { /* URL の掃除はできなくても管理モード自体は有効 */ }
+          } catch (e) { /* ignore */ }
+        })();
+
         var commentForm = document.getElementById("commentForm");
         var commentNameInput = document.getElementById("commentName");
         var commentBodyInput = document.getElementById("commentBody");
@@ -1991,6 +2048,29 @@
         var tcDeletingId = null;
         var tcConfirmingId = null;
         var tcSignature = "";
+
+        // 返信フォームの状態（開いている親コメント／投稿中／下書き保持）
+        var tcReplyToId = null;
+        var tcReplyPosting = false;
+        var tcReplyDraftName = "";
+        var tcReplyDraftBody = "";
+
+        // 管理モードのバナー（合言葉があるときだけ出す）
+        var adminBannerEl = document.getElementById("adminBanner");
+        var adminExitBtn = document.getElementById("adminExitBtn");
+        function updateAdminBanner() {
+          if (adminBannerEl) adminBannerEl.hidden = !isAdminMode();
+        }
+        if (adminExitBtn) {
+          adminExitBtn.addEventListener("click", function () {
+            try { sessionStorage.removeItem(TC_ADMIN_KEY); } catch (e) { /* ignore */ }
+            tcConfirmingId = null;
+            updateAdminBanner();
+            renderComments(tcRows);
+            showCommentMsg("管理モードを終了しました。", false);
+          });
+        }
+        updateAdminBanner();
 
         function showCommentMsg(text, isErr) {
           commentMsgEl.textContent = text;
@@ -2013,13 +2093,11 @@
 
         /* 一覧は textContent だけで組み立てるので、コメント本文が HTML として
            解釈されることはない。再描画の前後でスクロール位置を保つ。 */
-        function renderComments(rows) {
-          var scrollBefore = tcCaptureScroll();
-          tcRows = rows;
-          commentListEl.innerHTML = "";
-          rows.forEach(function (r) {
+        /* コメント1件分の表示を作る。isReply=true の返信には返信ボタンを
+           出さない（階層は1段まで）。 */
+        function buildCommentBlock(r, isReply) {
             var rowEl = document.createElement("div");
-            rowEl.className = "comment-row";
+            rowEl.className = "comment-row" + (isReply ? " is-reply" : "");
 
             var meta = document.createElement("div");
             meta.className = "comment-meta";
@@ -2039,57 +2117,240 @@
             rowEl.appendChild(meta);
             rowEl.appendChild(bodyEl);
 
-            // 自分のコメントにだけ削除ボタンを出す（is_mine は fetchComments が
-            // トークン一致の ID だけを別途問い合わせて付けた印）
+            // 削除ボタン：自分のコメントか、管理モード中なら出す
+            // （is_mine は fetchComments がトークン一致の ID だけを別途
+            // 問い合わせて付けた印）
             var isMine = !!(r && r.is_mine);
-            if (isMine && r.id !== undefined && r.id !== null) {
-              (function (commentId) {
-                if (tcConfirmingId !== null && String(tcConfirmingId) === String(commentId)) {
-                  var confirmBox = document.createElement("div");
-                  confirmBox.className = "comment-confirm";
-                  confirmBox.setAttribute("role", "alertdialog");
-                  confirmBox.setAttribute("aria-label", "コメント削除の確認");
-                  var confirmText = document.createElement("span");
-                  confirmText.className = "comment-confirm-text";
-                  confirmText.textContent = "このコメントを削除しますか？";
-                  var confirmBtn = document.createElement("button");
-                  confirmBtn.type = "button";
-                  confirmBtn.className = "btn danger small";
-                  confirmBtn.textContent = tcDeletingId !== null && String(tcDeletingId) === String(commentId) ? "削除中…" : "削除する";
-                  confirmBtn.disabled = tcDeletingId !== null;
-                  confirmBtn.addEventListener("click", function () { deleteComment(commentId); });
-                  var cancelBtn = document.createElement("button");
-                  cancelBtn.type = "button";
-                  cancelBtn.className = "btn ghost small";
-                  cancelBtn.textContent = "キャンセル";
-                  cancelBtn.disabled = tcDeletingId !== null;
-                  cancelBtn.addEventListener("click", function () {
-                    tcConfirmingId = null;
-                    renderComments(tcRows);
-                  });
-                  confirmBox.appendChild(confirmText);
-                  confirmBox.appendChild(confirmBtn);
-                  confirmBox.appendChild(cancelBtn);
-                  rowEl.appendChild(confirmBox);
-                } else {
-                  var actions = document.createElement("div");
-                  actions.className = "comment-actions";
-                  var delBtn = document.createElement("button");
-                  delBtn.type = "button";
-                  delBtn.className = "mini del";
-                  delBtn.textContent = "削除";
-                  delBtn.setAttribute("aria-label", "自分のコメントを削除");
-                  delBtn.disabled = tcDeletingId !== null;
-                  delBtn.addEventListener("click", function () {
-                    tcConfirmingId = commentId;
-                    renderComments(tcRows);
-                  });
-                  actions.appendChild(delBtn);
-                  rowEl.appendChild(actions);
-                }
-              })(r.id);
+            var hasId = !!(r && r.id !== undefined && r.id !== null);
+            var commentId = hasId ? r.id : null;
+            var canDelete = hasId && (isMine || isAdminMode());
+            if (canDelete && tcConfirmingId !== null && String(tcConfirmingId) === String(commentId)) {
+              var confirmBox = document.createElement("div");
+              confirmBox.className = "comment-confirm";
+              confirmBox.setAttribute("role", "alertdialog");
+              confirmBox.setAttribute("aria-label", "コメント削除の確認");
+              var confirmText = document.createElement("span");
+              confirmText.className = "comment-confirm-text";
+              confirmText.textContent = "このコメントを削除しますか？";
+              var confirmBtn = document.createElement("button");
+              confirmBtn.type = "button";
+              confirmBtn.className = "btn danger small";
+              confirmBtn.textContent = tcDeletingId !== null && String(tcDeletingId) === String(commentId) ? "削除中…" : "削除する";
+              confirmBtn.disabled = tcDeletingId !== null;
+              confirmBtn.addEventListener("click", function () {
+                if (isMine) deleteComment(commentId);
+                else adminDeleteComment(commentId);
+              });
+              var cancelBtn = document.createElement("button");
+              cancelBtn.type = "button";
+              cancelBtn.className = "btn ghost small";
+              cancelBtn.textContent = "キャンセル";
+              cancelBtn.disabled = tcDeletingId !== null;
+              cancelBtn.addEventListener("click", function () {
+                tcConfirmingId = null;
+                renderComments(tcRows);
+              });
+              confirmBox.appendChild(confirmText);
+              confirmBox.appendChild(confirmBtn);
+              confirmBox.appendChild(cancelBtn);
+              rowEl.appendChild(confirmBox);
+            } else if (hasId && (canDelete || !isReply)) {
+              var actions = document.createElement("div");
+              actions.className = "comment-actions";
+              if (!isReply) {
+                var replyBtn = document.createElement("button");
+                replyBtn.type = "button";
+                replyBtn.className = "mini";
+                replyBtn.textContent = "返信";
+                replyBtn.setAttribute("aria-label", "このコメントに返信する");
+                replyBtn.addEventListener("click", function () {
+                  if (tcReplyToId !== null && String(tcReplyToId) === String(commentId)) {
+                    tcReplyToId = null;
+                  } else {
+                    tcReplyToId = commentId;
+                    tcReplyDraftName = "";
+                    tcReplyDraftBody = "";
+                  }
+                  renderComments(tcRows);
+                  var ta = commentListEl.querySelector(".comment-reply-form textarea");
+                  if (ta) { try { ta.focus(); } catch (e) { /* ignore */ } }
+                });
+                actions.appendChild(replyBtn);
+              }
+              if (canDelete) {
+                var delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "mini del";
+                delBtn.textContent = "削除";
+                delBtn.setAttribute("aria-label", isMine ? "自分のコメントを削除" : "管理者としてこのコメントを削除");
+                delBtn.disabled = tcDeletingId !== null;
+                delBtn.addEventListener("click", function () {
+                  tcConfirmingId = commentId;
+                  renderComments(tcRows);
+                });
+                actions.appendChild(delBtn);
+              }
+              rowEl.appendChild(actions);
             }
-            commentListEl.appendChild(rowEl);
+
+            // 返信フォームは親コメントのその場に出す
+            if (!isReply && hasId && tcReplyToId !== null && String(tcReplyToId) === String(commentId)) {
+              rowEl.appendChild(buildReplyForm(commentId));
+            }
+            return rowEl;
+        }
+
+        /* 返信フォーム（名前任意・本文必須500文字まで＋カウンター）。
+           入力内容は下書き変数に保持するので、一覧が再描画されても消えない。 */
+        function buildReplyForm(parentId) {
+          var form = document.createElement("form");
+          form.className = "comment-reply-form";
+          form.setAttribute("aria-label", "返信フォーム");
+
+          var nameLabel = document.createElement("label");
+          nameLabel.className = "f";
+          nameLabel.textContent = "名前（任意・未入力なら「名無し」）";
+          var nameInput = document.createElement("input");
+          nameInput.type = "text";
+          nameInput.maxLength = 50;
+          nameInput.placeholder = "名無し";
+          nameInput.autocomplete = "off";
+          nameInput.value = tcReplyDraftName;
+          nameInput.addEventListener("input", function () { tcReplyDraftName = nameInput.value; });
+          nameLabel.appendChild(nameInput);
+
+          var bodyLabel = document.createElement("label");
+          bodyLabel.className = "f";
+          bodyLabel.textContent = "返信";
+          var bodyInput = document.createElement("textarea");
+          bodyInput.rows = 3;
+          bodyInput.maxLength = 500;
+          bodyInput.placeholder = "返信を書いてください";
+          bodyInput.value = tcReplyDraftBody;
+          var countEl = document.createElement("div");
+          countEl.className = "comment-count num";
+          function updCount() { countEl.textContent = bodyInput.value.length + " / 500文字"; }
+          bodyInput.addEventListener("input", function () {
+            tcReplyDraftBody = bodyInput.value;
+            updCount();
+          });
+          updCount();
+          bodyLabel.appendChild(bodyInput);
+
+          form.appendChild(nameLabel);
+          form.appendChild(bodyLabel);
+          form.appendChild(countEl);
+
+          var actions = document.createElement("div");
+          actions.className = "form-actions";
+          var submitBtn = document.createElement("button");
+          submitBtn.type = "submit";
+          submitBtn.className = "btn small";
+          submitBtn.textContent = tcReplyPosting ? "投稿中…" : "返信を投稿する";
+          submitBtn.disabled = tcReplyPosting;
+          var cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn ghost small";
+          cancelBtn.textContent = "キャンセル";
+          cancelBtn.disabled = tcReplyPosting;
+          cancelBtn.addEventListener("click", function () {
+            tcReplyToId = null;
+            tcReplyDraftName = "";
+            tcReplyDraftBody = "";
+            renderComments(tcRows);
+          });
+          actions.appendChild(submitBtn);
+          actions.appendChild(cancelBtn);
+          form.appendChild(actions);
+
+          form.addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            postReply(parentId, nameInput.value, bodyInput.value);
+          });
+          return form;
+        }
+
+        function postReply(parentId, nameVal, bodyVal) {
+          if (tcReplyPosting) return;
+          var body = (bodyVal || "").trim();
+          if (!body) {
+            showCommentMsg("返信を入力してください。", true);
+            return;
+          }
+          if (body.length > 500) {
+            showCommentMsg("返信は500文字までです。", true);
+            return;
+          }
+          var name = (nameVal || "").trim() || "名無し";
+          tcReplyPosting = true;
+          renderComments(tcRows);
+          fetch(SB_URL + "/rest/v1/tracker_comments", {
+            method: "POST",
+            headers: tcHeaders(true),
+            body: JSON.stringify({ name: name, body: body, token: getCommentToken(), parent_id: parentId })
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            tcReplyPosting = false;
+            tcReplyToId = null;
+            tcReplyDraftName = "";
+            tcReplyDraftBody = "";
+            showCommentMsg("返信を投稿しました！", false);
+            return fetchComments();
+          }).catch(function () {
+            tcReplyPosting = false;
+            renderComments(tcRows);
+            showCommentMsg("返信の投稿に失敗しました。通信環境を確認してもう一度お試しください。", true);
+          });
+        }
+
+        /* 一覧は textContent だけで組み立てるので、コメント本文が HTML として
+           解釈されることはない。再描画の前後でスクロール位置を保つ。
+           親コメント（parent_id なし）を新しい順に並べ、返信は親の下に
+           インデントして古い順にぶら下げる。親が一覧に無い返信は
+           取りこぼさないよう親コメントとして扱う。 */
+        function renderComments(rows) {
+          var scrollBefore = tcCaptureScroll();
+          tcRows = rows;
+          commentListEl.innerHTML = "";
+          var tops = [];
+          var repliesMap = {};
+          (rows || []).forEach(function (r) {
+            if (r && r.parent_id !== null && r.parent_id !== undefined && r.parent_id !== "") {
+              var k = String(r.parent_id);
+              if (!repliesMap[k]) repliesMap[k] = [];
+              repliesMap[k].push(r);
+            } else {
+              tops.push(r);
+            }
+          });
+          var topIds = {};
+          tops.forEach(function (r) {
+            if (r && r.id !== undefined && r.id !== null) topIds[String(r.id)] = true;
+          });
+          Object.keys(repliesMap).forEach(function (k) {
+            if (!topIds[k]) {
+              repliesMap[k].forEach(function (r) { tops.push(r); });
+              delete repliesMap[k];
+            } else {
+              repliesMap[k].sort(function (a, b) {
+                var ta = a && a.created_at ? String(a.created_at) : "";
+                var tb = b && b.created_at ? String(b.created_at) : "";
+                return ta < tb ? -1 : (ta > tb ? 1 : 0);
+              });
+            }
+          });
+          tops.forEach(function (r) {
+            var thread = document.createElement("div");
+            thread.className = "comment-thread";
+            thread.appendChild(buildCommentBlock(r, false));
+            var replies = (r && r.id !== undefined && r.id !== null) ? (repliesMap[String(r.id)] || []) : [];
+            if (replies.length) {
+              var repWrap = document.createElement("div");
+              repWrap.className = "comment-replies";
+              replies.forEach(function (rep) { repWrap.appendChild(buildCommentBlock(rep, true)); });
+              thread.appendChild(repWrap);
+            }
+            commentListEl.appendChild(thread);
           });
           commentsEmptyEl.hidden = rows.length !== 0;
           tcRestoreScroll(scrollBefore);
@@ -2103,6 +2364,7 @@
               r && r.created_at ? String(r.created_at) : "",
               r && r.name ? String(r.name) : "",
               r && r.body ? String(r.body) : "",
+              r && r.parent_id !== undefined && r.parent_id !== null ? String(r.parent_id) : "",
               r && r.is_mine ? "1" : "0"
             ].join("\u0001"));
           });
@@ -2118,7 +2380,7 @@
             commentsErrorEl.hidden = true;
           }
           var listRows = [];
-          return fetch(SB_URL + "/rest/v1/tracker_comments?select=id,name,body,created_at&order=created_at.desc&limit=100", {
+          return fetch(SB_URL + "/rest/v1/tracker_comments?select=id,name,body,created_at,parent_id&order=created_at.desc&limit=100", {
             method: "GET",
             headers: tcHeaders(false)
           }).then(function (res) {
@@ -2188,6 +2450,30 @@
           });
         }
 
+        /* 管理者削除：合言葉を添えて RPC を呼ぶ。他人のコメント・返信を
+           消すのはこの経路だけ（通常の削除は自分のトークン一致のみ）。 */
+        function adminDeleteComment(id) {
+          if (tcDeletingId !== null) return;
+          tcDeletingId = id;
+          renderComments(tcRows);
+          return fetch(SB_URL + "/rest/v1/rpc/admin_delete_tracker_comment", {
+            method: "POST",
+            headers: tcHeaders(true),
+            body: JSON.stringify({ comment_id: id, admin_pass: getAdminPass() })
+          }).then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            tcDeletingId = null;
+            tcConfirmingId = null;
+            showCommentMsg("コメントを削除しました。", false);
+            return fetchComments();
+          }).catch(function () {
+            tcDeletingId = null;
+            tcConfirmingId = null;
+            renderComments(tcRows);
+            showCommentMsg("コードが違うか、削除できませんでした", true);
+          });
+        }
+
         function updateCommentCount() {
           commentCountEl.textContent = commentBodyInput.value.length + " / 500文字";
         }
@@ -2240,6 +2526,7 @@
           if (currentView !== "comments" || !tcLoaded) return;
           if (typeof document !== "undefined" && document.hidden) return;
           if (tcPosting || tcDeletingId !== null || tcConfirmingId !== null) return;
+          if (tcReplyToId !== null || tcReplyPosting) return;
           fetchComments({ silent: true });
         }
         setInterval(refreshCommentsSilent, COMMENTS_REFRESH_MS);

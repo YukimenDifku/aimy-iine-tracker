@@ -408,6 +408,12 @@
       /* 返信（階層は1段まで：親の下にインデントしてぶら下げる） */
       .comment-thread { display: flex; flex-direction: column; }
       .comment-replies { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0 20px; }
+      .comment-replies-toggle {
+        align-self: flex-start; margin: 6px 0 0 20px; min-height: 2.2rem;
+        background: none; border: none; padding: 4px 6px; cursor: pointer;
+        color: var(--accent-deep); font-weight: 700; font-size: 0.88rem; border-radius: 8px;
+      }
+      .comment-replies-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .comment-row.is-reply { background: var(--surface); border: 1px solid var(--line); }
       .comment-reply-form {
         margin-top: 10px; background: var(--surface); border: 1.5px solid var(--line);
@@ -2055,6 +2061,11 @@
         var tcReplyDraftName = "";
         var tcReplyDraftBody = "";
 
+        /* 返信一覧の開閉状態（親コメントIDごと）。初期状態は表示なので、
+           閉じたものだけを記録する。メモリ上にだけ持つので、25秒ごとの
+           自動更新で一覧が再描画されても開閉状態は戻らない。 */
+        var tcRepliesClosed = {};
+
         // 管理モードのバナー（合言葉があるときだけ出す）
         var adminBannerEl = document.getElementById("adminBanner");
         var adminExitBtn = document.getElementById("adminExitBtn");
@@ -2294,6 +2305,8 @@
             tcReplyToId = null;
             tcReplyDraftName = "";
             tcReplyDraftBody = "";
+            // 投稿した返信がすぐ見えるよう、そのスレッドは開いた状態にする
+            delete tcRepliesClosed[String(parentId)];
             showCommentMsg("返信を投稿しました！", false);
             return fetchComments();
           }).catch(function () {
@@ -2345,10 +2358,28 @@
             thread.appendChild(buildCommentBlock(r, false));
             var replies = (r && r.id !== undefined && r.id !== null) ? (repliesMap[String(r.id)] || []) : [];
             if (replies.length) {
-              var repWrap = document.createElement("div");
-              repWrap.className = "comment-replies";
-              replies.forEach(function (rep) { repWrap.appendChild(buildCommentBlock(rep, true)); });
-              thread.appendChild(repWrap);
+              // 返信があるコメントだけに表示／非表示の切り替えボタンを付ける
+              var parentKey = String(r.id);
+              var repliesOpen = !tcRepliesClosed[parentKey];
+              var toggleBtn = document.createElement("button");
+              toggleBtn.type = "button";
+              toggleBtn.className = "comment-replies-toggle";
+              toggleBtn.textContent = repliesOpen
+                ? "返信（" + replies.length + "件）を隠す"
+                : "返信（" + replies.length + "件）を表示";
+              toggleBtn.setAttribute("aria-expanded", repliesOpen ? "true" : "false");
+              toggleBtn.addEventListener("click", function () {
+                if (tcRepliesClosed[parentKey]) delete tcRepliesClosed[parentKey];
+                else tcRepliesClosed[parentKey] = true;
+                renderComments(tcRows);
+              });
+              thread.appendChild(toggleBtn);
+              if (repliesOpen) {
+                var repWrap = document.createElement("div");
+                repWrap.className = "comment-replies";
+                replies.forEach(function (rep) { repWrap.appendChild(buildCommentBlock(rep, true)); });
+                thread.appendChild(repWrap);
+              }
             }
             commentListEl.appendChild(thread);
           });

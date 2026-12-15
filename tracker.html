@@ -2288,15 +2288,31 @@
             .filter(function (term) { return term.length > 0; });
         }
         /* 正規化済み文字列に全語が含まれるか（AND検索） */
+        var SEARCH_SYNONYMS = [
+          ["ミミ", "耳"], ["ネコ", "猫"], ["ウサギ", "兎"], ["ボウシ", "帽子"],
+          ["ツバサ", "翼"], ["ハネ", "羽"], ["ミズギ", "水着"], ["セイフク", "制服"],
+          ["ホシ", "星"], ["ヒトミ", "瞳"], ["テンシ", "天使"], ["アクマ", "悪魔"],
+          ["ユカタ", "浴衣"], ["ハカマ", "袴"], ["フリソデ", "振袖"], ["ガンタイ", "眼帯"],
+          ["ホウタイ", "包帯"], ["バンソウコウ", "絆創膏"], ["サクラ", "桜"], ["ユキ", "雪"],
+          ["メガネ", "眼鏡"], ["マジヨ", "魔女"], ["オオカミ", "狼"], ["ヒツジ", "羊"],
+          ["サカナ", "魚"], ["バラ", "薔薇"], ["イチゴ", "苺"]
+        ];
         function matchesSearchTerms(normalizedText, terms) {
           return terms.every(function (term) {
             if (normalizedText.indexOf(term) !== -1) return true;
-            /* 同義語：「ケモミミ」は耳系アイテム全部、「ネコミミ」→「ネコ耳」など */
-            if (term === "ケモミミ" || term === "ケモ耳") return normalizedText.indexOf("耳") !== -1;
-            if (term.indexOf("ミミ") !== -1 && normalizedText.indexOf(term.replace(/ミミ/g, "耳")) !== -1) return true;
-            if (term.indexOf("耳") !== -1 && normalizedText.indexOf(term.replace(/耳/g, "ミミ")) !== -1) return true;
+            /* ケモミミは耳系全部（「耳」表記と「みみ」表記の両方） */
+            if (term === "ケモミミ" || term === "ケモ耳") {
+              return normalizedText.indexOf("耳") !== -1 || normalizedText.indexOf("ミミ") !== -1;
+            }
+            /* かな↔漢字の読み替え（ぼうし→帽子、ねこ→猫 など、双方向） */
+            for (var i = 0; i < SEARCH_SYNONYMS.length; i++) {
+              var a = SEARCH_SYNONYMS[i][0], b = SEARCH_SYNONYMS[i][1];
+              if (term.indexOf(a) !== -1 && normalizedText.indexOf(term.split(a).join(b)) !== -1) return true;
+              if (term.indexOf(b) !== -1 && normalizedText.indexOf(term.split(b).join(a)) !== -1) return true;
+            }
             return false;
           });
+        });
         }
         function renderGacha() {
           var list = document.getElementById("gachaList");

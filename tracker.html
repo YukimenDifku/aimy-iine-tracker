@@ -762,7 +762,7 @@
       <section class="card" id="gachaCard" aria-label="ガチャ履歴">
         <h2>ガチャ履歴</h2>
         <p class="gacha-guide">Aimyのガチャを、開始日時が新しい順に並べています。排出アイテムなどの詳しい内容は、Aimy Closetのガチャ履歴ページで確認できます。</p>
-        <p class="gacha-source">データ出典：Aimy Closet（2026年10月12日時点）</p>
+        <p class="gacha-source">データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは2026年12月15日確認</p>
         <a class="btn sub small gacha-link" href="https://aimycloset.jp/gacha" target="_blank" rel="noopener noreferrer">Aimy Closetのガチャ履歴ページを見る →</a>
         <div class="gacha-controls">
           <label class="f">ガチャ名で検索
@@ -2056,10 +2056,31 @@
         document.getElementById("colFilterAll").addEventListener("click", function () { colFilter = "all"; renderCollection(); });
         document.getElementById("colFilterFav").addEventListener("click", function () { colFilter = "fav"; renderCollection(); });
         /* ---------- ガチャ履歴 ----------
-           データ出典：Aimy Closet（2026年10月12日時点）。ガチャ名・開催期間・
-           アイテム件数のテキスト一覧のみで、画像は載せていない。
-           詳しくは https://aimycloset.jp/gacha へリンクする。 */
+           データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは
+           2026年12月15日確認。ガチャ名・開催期間・アイテム件数のテキスト
+           一覧のみで、画像は載せていない。開催中ガチャは開始日・件数が
+           不明なため start / count を null にして「開催中 〜 終了日時」と
+           表示し、件数は出さない。詳しくは https://aimycloset.jp/gacha へ
+           リンクする。 */
         var GACHA = [
+          { name: "スノーフェアリー・ロマンス", start: null, end: "2027/02/15 15:00", count: null },
+          { name: "劇薬♡ラブカルテ", start: null, end: "2027/02/12 15:00", count: null },
+          { name: "冬空の下、迎えにきて？", start: null, end: "2027/02/08 15:00", count: null },
+          { name: "無防備♡おうち時間", start: null, end: "2027/02/04 15:00", count: null },
+          { name: "サンタさんには内緒だよ…？", start: null, end: "2027/02/02 15:00", count: null },
+          { name: "秋風と恋のチャイム", start: null, end: "2027/01/29 15:00", count: null },
+          { name: "きみにむちゅ〜毒♡", start: null, end: "2027/01/25 15:00", count: null },
+          { name: "ふたりまとめて愛してね♡", start: null, end: "2027/01/22 15:00", count: null },
+          { name: "小悪魔メイドと秘密のお給仕", start: null, end: "2027/01/18 15:00", count: null },
+          { name: "ゴシック・ドールコレクション", start: null, end: "2027/01/15 15:00", count: null },
+          { name: "夢の続きはワンダーランドで", start: null, end: "2027/01/08 15:00", count: null },
+          { name: "アラビアンパレス・ラプソディー", start: null, end: "2027/01/05 15:00", count: null },
+          { name: "禁断のエンジェル・キス", start: null, end: "2027/01/03 15:00", count: null },
+          { name: "キミの秘密はお見通し！", start: null, end: "2026/12/31 15:00", count: null },
+          { name: "眠らない夜に溺れて…♡", start: null, end: "2026/12/28 15:00", count: null },
+          { name: "浮世を彩るハイカラ乙女", start: null, end: "2026/12/25 15:00", count: null },
+          { name: "絶対服従！ミストレス・クイーン", start: null, end: "2026/12/21 15:00", count: null },
+          { name: "ゆっけ、と晩酌（酒村ゆっけコラボ）", start: null, end: "2026/12/18 15:00", count: null },
           { name: "フレンドポイントガチャ", start: null, end: null, count: 41 },
           { name: "ゴールまで待てないっ！", start: "2026/10/12 15:00", end: "2026/12/14 14:59", count: 26 },
           { name: "街角でみつけた、恋の予感", start: "2026/10/09 15:00", end: "2026/12/11 14:59", count: 24 },
@@ -2140,11 +2161,13 @@
             var st = gachaStatus(g);
             var badge = st === "permanent" ? "常設" : st === "active" ? "開催中" : st === "upcoming" ? "開催前" : "開催終了";
             var badgeCls = st === "active" || st === "permanent" ? " is-active" : st === "ended" ? " is-ended" : "";
-            var period = g.start && g.end ? g.start + " ～ " + g.end : "常設 ～ 終了予定なし";
+            var period = g.start && g.end ? g.start + " ～ " + g.end
+              : g.end ? "開催中 〜 " + g.end
+              : "常設 ～ 終了予定なし";
             return '<li class="gacha-item">' +
               '<span class="gacha-name">' + esc(g.name) + '</span>' +
               '<span class="gacha-badge' + badgeCls + '">' + badge + '</span>' +
-              '<span class="gacha-items-count num">アイテム ' + g.count + '件</span>' +
+              (g.count != null ? '<span class="gacha-items-count num">アイテム ' + g.count + '件</span>' : '') +
               '<span class="gacha-period num">' + esc(period) + '</span>' +
               '</li>';
           }).join("");

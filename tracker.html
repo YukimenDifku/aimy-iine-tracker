@@ -2207,7 +2207,7 @@
         function ensureGachaBanners() {
           if (gachaBanners !== null) return;
           gachaBanners = {};
-          fetch(GACHAS_URL).then(function (r) { return r.json(); }).then(function (arr) {
+          fetch(GACHAS_URL + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (arr) {
             (arr || []).forEach(function (d) { if (d && d.title && d.banner) gachaBanners[String(d.title).replace(/[〜～]/g, "~")] = d.banner; });
             if (currentView === "gacha") renderGacha();
           }).catch(function () {});
@@ -2366,7 +2366,7 @@
           document.getElementById("itemsLoading").hidden = false;
           document.getElementById("itemsError").hidden = true;
           document.getElementById("itemsRetryWrap").hidden = true;
-          fetch(ITEMS_URL)
+          fetch(ITEMS_URL + "?t=" + Date.now(), { cache: "no-store" })
             .then(function (res) {
               if (!res.ok) throw new Error("HTTP " + res.status);
               return res.json();
@@ -2545,7 +2545,7 @@
           setGachaModalBody(local.name, '<p class="gacha-detail-note">詳細を読み込み中…</p>');
           if (gachaDetailLoading) return;
           gachaDetailLoading = true;
-          fetch(GACHAS_URL)
+          fetch(GACHAS_URL + "?t=" + Date.now(), { cache: "no-store" })
             .then(function (res) {
               if (!res.ok) throw new Error("HTTP " + res.status);
               return res.json();

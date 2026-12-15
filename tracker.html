@@ -2225,7 +2225,7 @@
             var badge = st === "permanent" ? "常設" : st === "active" ? "開催中" : st === "upcoming" ? "開催前" : "開催終了";
             var badgeCls = st === "active" || st === "permanent" ? " is-active" : st === "ended" ? " is-ended" : "";
             var period = g.start && g.end ? g.start + " ～ " + g.end
-              : g.end ? "開催中 〜 " + g.end
+              : g.end ? (st === "ended" ? "〜 " + g.end + " 終了" : "開催中 〜 " + g.end)
               : "常設 ～ 終了予定なし";
             return '<li><button type="button" class="gacha-item" data-gacha-name="' + esc(g.name) + '" aria-haspopup="dialog" aria-label="' + esc(g.name) + 'の詳細を見る">' +
               '<span class="gacha-name">' + esc(g.name) + '</span>' +

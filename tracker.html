@@ -383,6 +383,40 @@
       body.view-comments #listCard,
       body.view-comments .layout-bottom,
       body.view-comments #installCard { display: none !important; }
+      /* ガチャ履歴ビュー */
+      #gachaCard { display: none; }
+      body.view-gacha #gachaCard { display: block; }
+      body.view-gacha #setupGuide,
+      body.view-gacha #introCard,
+      body.view-gacha .layout-main,
+      body.view-gacha #listCard,
+      body.view-gacha .layout-bottom,
+      body.view-gacha #installCard { display: none !important; }
+      .gacha-guide { color: var(--muted); margin: 0 0 10px; font-size: 0.95rem; }
+      .gacha-source { color: var(--muted); margin: 0 0 14px; font-size: 0.88rem; }
+      .gacha-link { text-decoration: none; display: inline-flex; align-items: center; margin: 0 0 16px; }
+      .gacha-controls { display: flex; flex-direction: column; gap: 12px; margin: 0 0 6px; }
+      .gacha-count { color: var(--muted); font-size: 0.9rem; font-weight: 700; margin: 8px 0 12px; text-align: center; }
+      .gacha-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+      .gacha-item {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+        padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+      }
+      .gacha-name { font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; }
+      .gacha-badge {
+        flex: none; font-size: 0.78rem; font-weight: 800; border-radius: 999px; padding: 2px 10px;
+        background: var(--accent-soft); color: var(--accent-deep);
+      }
+      .gacha-badge.is-active { background: rgba(29, 158, 117, 0.14); color: var(--good); }
+      .gacha-badge.is-ended { background: var(--accent-faint); color: var(--muted); }
+      .gacha-period { flex: 1 1 100%; color: var(--muted); font-size: 0.9rem; }
+      .gacha-items-count { margin-left: auto; font-weight: 800; color: var(--accent-deep); font-size: 0.92rem; white-space: nowrap; }
+      @media (min-width: 960px) {
+        .gacha-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      }
+      @media (max-width: 520px) {
+        .view-tabs button { font-size: 0.82rem; padding: 10px 2px; white-space: nowrap; }
+      }
       .comment-guide { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; }
       label.f textarea {
         display: block; width: 100%; margin-top: 4px; padding: 8px 12px;
@@ -552,7 +586,8 @@
         .menu-btn span, .menu-overlay, .menu-drawer { transition: none; }
       }
     </style>
-  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png"><link rel="icon" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
   <body>
     <!-- ハンバーガーメニュー -->
@@ -579,6 +614,7 @@
         <li><a href="#dataCard"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg></span>データの管理</a></li>
         <li><a href="#installCard"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>ホーム画面に追加</a></li>
         <li><a href="#commentsCard" data-view-link="comments"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>コメント</a></li>
+        <li><a href="#gachaCard" data-view-link="gacha"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/></svg></span>ガチャ履歴</a></li>
       </ul>
       <p class="menu-foot">タップすると、その項目までスクロールします。</p>
     </nav>
@@ -590,11 +626,12 @@
         <a class="btn sub small" href="index.html">初めての方はこちら → 紹介ページ</a>
       </div>
 
-      <!-- 表示切り替え：記録帳／コレクション／コメント -->
+      <!-- 表示切り替え：記録帳／コレクション／コメント／ガチャ履歴 -->
       <div class="view-tabs" role="group" aria-label="表示切り替え">
         <button type="button" id="tabTracker" aria-pressed="true">記録帳</button>
         <button type="button" id="tabCollection" aria-pressed="false">コレクション</button>
         <button type="button" id="tabComments" aria-pressed="false">コメント</button>
+        <button type="button" id="tabGacha" aria-pressed="false">ガチャ履歴</button>
       </div>
 
       <!-- コレクション：記録に付けたチェキ画像のギャラリー（写真＋日付だけ） -->
@@ -662,6 +699,27 @@
         <p class="empty-note" id="commentsError" role="alert" hidden></p>
         <p class="empty-note" id="commentsEmpty" hidden>まだコメントがありません。最初のコメントを書いてみてください。</p>
         <div class="comment-list" id="commentList"></div>
+      </section>
+
+      <!-- ガチャ履歴：Aimyのガチャ名・開催期間・アイテム件数の一覧 -->
+      <section class="card" id="gachaCard" aria-label="ガチャ履歴">
+        <h2>ガチャ履歴</h2>
+        <p class="gacha-guide">Aimyのガチャを、開始日時が新しい順に並べています。排出アイテムなどの詳しい内容は、Aimy Closetのガチャ履歴ページで確認できます。</p>
+        <p class="gacha-source">データ出典：Aimy Closet（2026年10月12日時点）</p>
+        <a class="btn sub small gacha-link" href="https://aimycloset.jp/gacha" target="_blank" rel="noopener noreferrer">Aimy Closetのガチャ履歴ページを見る →</a>
+        <div class="gacha-controls">
+          <label class="f">ガチャ名で検索
+            <input type="search" id="gachaSearch" placeholder="例： ハロウィン" autocomplete="off" />
+          </label>
+          <div class="chips" role="group" aria-label="開催状況で絞り込み">
+            <button type="button" class="chip" id="gachaFilterAll" aria-pressed="true">すべて</button>
+            <button type="button" class="chip" id="gachaFilterActive" aria-pressed="false">開催中</button>
+            <button type="button" class="chip" id="gachaFilterEnded" aria-pressed="false">開催終了</button>
+          </div>
+        </div>
+        <p class="gacha-count num" id="gachaCount" aria-live="polite"></p>
+        <ul class="gacha-list" id="gachaList"></ul>
+        <p class="empty-note" id="gachaEmpty" hidden>条件に合うガチャがありません。検索の言葉や絞り込みを変えてみてください。</p>
       </section>
 
       <!-- 初回ガイド -->
@@ -1903,25 +1961,128 @@
         }
         document.getElementById("colFilterAll").addEventListener("click", function () { colFilter = "all"; renderCollection(); });
         document.getElementById("colFilterFav").addEventListener("click", function () { colFilter = "fav"; renderCollection(); });
+        /* ---------- ガチャ履歴 ----------
+           データ出典：Aimy Closet（2026年10月12日時点）。ガチャ名・開催期間・
+           アイテム件数のテキスト一覧のみで、画像は載せていない。
+           詳しくは https://aimycloset.jp/gacha へリンクする。 */
+        var GACHA = [
+          { name: "フレンドポイントガチャ", start: null, end: null, count: 41 },
+          { name: "ゴールまで待てないっ！", start: "2026/10/12 15:00", end: "2026/12/14 14:59", count: 26 },
+          { name: "街角でみつけた、恋の予感", start: "2026/10/09 15:00", end: "2026/12/11 14:59", count: 24 },
+          { name: "ちょっぴり危険なよふかしハロウィン", start: "2026/10/05 15:00", end: "2026/12/07 14:59", count: 21 },
+          { name: "私を飼い慣らして・・・？♡", start: "2026/10/01 15:00", end: "2026/12/03 14:59", count: 24 },
+          { name: "Tailored Femme Fatale", start: "2026/09/28 15:00", end: "2026/11/30 14:59", count: 22 },
+          { name: "秋色デートスタイル", start: "2026/09/25 15:00", end: "2026/11/27 14:59", count: 21 },
+          { name: "桃源郷から我愛你！", start: "2026/09/21 15:00", end: "2026/11/23 14:59", count: 20 },
+          { name: "月夜に跳ねる兎姫", start: "2026/09/18 15:00", end: "2026/11/20 14:59", count: 19 },
+          { name: "あの子のオシゴト事情", start: "2026/09/14 15:00", end: "2026/11/16 14:59", count: 17 },
+          { name: "おそろい♡ゆめかわコーデ", start: "2026/09/11 15:00", end: "2026/11/13 14:59", count: 19 },
+          { name: "背徳のシスター〜罪深き祈り〜", start: "2026/09/07 15:00", end: "2026/11/09 14:59", count: 21 },
+          { name: "ビーチでお給仕しちゃいます！", start: "2026/09/04 15:00", end: "2026/11/06 14:59", count: 21 },
+          { name: "とろけるニットの誘惑", start: "2026/09/01 15:00", end: "2026/11/03 14:59", count: 21 },
+          { name: "今日は君を独り占め", start: "2026/08/28 15:00", end: "2026/10/30 14:59", count: 16 },
+          { name: "恋するマリンブルー", start: "2026/08/24 15:00", end: "2026/10/26 14:59", count: 20 },
+          { name: "あなた専属♡シークレットバニー", start: "2026/08/21 15:00", end: "2026/10/23 14:59", count: 19 },
+          { name: "І chu♡Cream Collection", start: "2026/08/17 15:00", end: "2026/10/19 14:59", count: 20 },
+          { name: "君といると、のぼせちゃう・・・♡", start: "2026/08/14 15:00", end: "2026/10/16 14:59", count: 18 },
+          { name: "2.5周年復刻ガチャ第3弾", start: "2026/08/12 15:00", end: "2026/08/31 23:58", count: 83 },
+          { name: "君が夏のヒロイン", start: "2026/08/10 15:00", end: "2026/10/12 14:59", count: 19 },
+          { name: "カラフルサマースプラッシュ", start: "2026/08/07 15:00", end: "2026/10/09 14:59", count: 19 },
+          { name: "2.5周年復刻ガチャ第2弾", start: "2026/08/05 15:00", end: "2026/08/31 23:58", count: 83 },
+          { name: "りんご飴と乙女のひみつ", start: "2026/08/03 15:00", end: "2026/10/05 14:59", count: 19 },
+          { name: "わがままデビルに溺れたい！", start: "2026/08/01 15:00", end: "2026/10/03 14:59", count: 20 },
+          { name: "2.5周年復刻ガチャ第1弾", start: "2026/07/31 15:00", end: "2026/08/31 23:58", count: 83 },
+          { name: "あの夏の放課後", start: "2026/07/27 15:00", end: "2026/09/28 14:59", count: 18 },
+          { name: "揺らめく海月の片想い", start: "2026/07/24 15:00", end: "2026/09/25 14:59", count: 22 },
+          { name: "君の視線、バレバレだよ？", start: "2026/07/20 15:00", end: "2026/09/21 14:59", count: 23 },
+          { name: "マーメイドフェスティバル", start: "2026/07/17 15:00", end: "2026/09/18 14:59", count: 20 },
+          { name: "君の「特別」になりたくて", start: "2026/07/13 15:00", end: "2026/09/14 14:59", count: 19 },
+          { name: "「なまはむこ先輩とふたりきり」", start: "2026/07/10 15:00", end: "2026/09/11 14:59", count: 14 },
+          { name: "おまたせ、彦星さま♡", start: "2026/07/06 15:00", end: "2026/09/07 14:59", count: 16 },
+          { name: "渚の看板娘は準備中っ！", start: "2026/07/03 15:00", end: "2026/09/04 14:59", count: 20 },
+          { name: "ほら、私を満たして…？♡", start: "2026/07/01 15:00", end: "2026/09/02 14:59", count: 23 },
+          { name: "薔薇咲く庭園でお茶会を", start: "2026/06/26 15:00", end: "2026/08/21 14:59", count: 22 },
+          { name: "モノクローム・ランデヴー", start: "2026/06/22 15:00", end: "2026/08/17 14:59", count: 16 },
+          { name: "闇へと誘う吸血姫", start: "2026/06/19 15:00", end: "2026/08/14 14:59", count: 27 },
+          { name: "五月雨に濡れるハイドレンジア", start: "2026/06/15 15:00", end: "2026/08/10 14:59", count: 19 },
+          { name: "ドキドキ同棲生活、はじめました！", start: "2026/06/12 15:00", end: "2026/08/07 14:59", count: 22 },
+          { name: "僕のカノジョが厨二すぎる", start: "2026/06/08 15:00", end: "2026/08/03 14:59", count: 18 },
+          { name: "花嫁のシークレットナイト", start: "2026/06/04 15:00", end: "2026/07/30 14:59", count: 19 },
+          { name: "永遠の誓いと純白の花嫁", start: "2026/06/01 15:00", end: "2026/07/27 14:59", count: 24 },
+          { name: "はるうらら乙女日和", start: "2026/05/29 15:00", end: "2026/07/24 14:59", count: 23 },
+          { name: "ねむるが2次元にやってきた！2", start: "2026/05/26 15:00", end: "2026/07/21 14:59", count: 11 },
+          { name: "うさぎのふりして甘えていい？", start: "2026/05/22 15:00", end: "2026/07/17 14:59", count: 25 },
+          { name: "蒸気仕掛けのアンティーク", start: "2026/05/18 15:00", end: "2026/07/13 14:59", count: 18 }
+        ];
+        var gachaFilter = "all";
+        function parseGachaDate(s) {
+          var m = /(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/.exec(s || "");
+          return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+        }
+        function gachaStatus(g) {
+          if (!g.end) return "permanent";
+          var now = new Date();
+          if (now > parseGachaDate(g.end)) return "ended";
+          if (g.start && now < parseGachaDate(g.start)) return "upcoming";
+          return "active";
+        }
+        function renderGacha() {
+          var list = document.getElementById("gachaList");
+          if (!list) return;
+          var q = (document.getElementById("gachaSearch").value || "").trim().toLowerCase();
+          var items = GACHA.filter(function (g) {
+            var st = gachaStatus(g);
+            if (gachaFilter === "active" && st !== "active" && st !== "permanent") return false;
+            if (gachaFilter === "ended" && st !== "ended") return false;
+            if (q && g.name.toLowerCase().indexOf(q) === -1) return false;
+            return true;
+          });
+          document.getElementById("gachaFilterAll").setAttribute("aria-pressed", gachaFilter === "all" ? "true" : "false");
+          document.getElementById("gachaFilterActive").setAttribute("aria-pressed", gachaFilter === "active" ? "true" : "false");
+          document.getElementById("gachaFilterEnded").setAttribute("aria-pressed", gachaFilter === "ended" ? "true" : "false");
+          document.getElementById("gachaCount").textContent = items.length + "件 / 全" + GACHA.length + "件";
+          document.getElementById("gachaEmpty").hidden = items.length > 0;
+          list.innerHTML = items.map(function (g) {
+            var st = gachaStatus(g);
+            var badge = st === "permanent" ? "常設" : st === "active" ? "開催中" : st === "upcoming" ? "開催前" : "開催終了";
+            var badgeCls = st === "active" || st === "permanent" ? " is-active" : st === "ended" ? " is-ended" : "";
+            var period = g.start && g.end ? g.start + " ～ " + g.end : "常設 ～ 終了予定なし";
+            return '<li class="gacha-item">' +
+              '<span class="gacha-name">' + esc(g.name) + '</span>' +
+              '<span class="gacha-badge' + badgeCls + '">' + badge + '</span>' +
+              '<span class="gacha-items-count num">アイテム ' + g.count + '件</span>' +
+              '<span class="gacha-period num">' + esc(period) + '</span>' +
+              '</li>';
+          }).join("");
+        }
+        document.getElementById("gachaSearch").addEventListener("input", renderGacha);
+        document.getElementById("gachaFilterAll").addEventListener("click", function () { gachaFilter = "all"; renderGacha(); });
+        document.getElementById("gachaFilterActive").addEventListener("click", function () { gachaFilter = "active"; renderGacha(); });
+        document.getElementById("gachaFilterEnded").addEventListener("click", function () { gachaFilter = "ended"; renderGacha(); });
         function setView(v, noScroll) {
-          currentView = v === "collection" ? "collection" : (v === "comments" ? "comments" : "tracker");
+          currentView = v === "collection" ? "collection" : (v === "comments" ? "comments" : (v === "gacha" ? "gacha" : "tracker"));
           document.body.classList.toggle("view-collection", currentView === "collection");
           document.body.classList.toggle("view-comments", currentView === "comments");
+          document.body.classList.toggle("view-gacha", currentView === "gacha");
           document.getElementById("tabTracker").setAttribute("aria-pressed", currentView === "tracker" ? "true" : "false");
           document.getElementById("tabCollection").setAttribute("aria-pressed", currentView === "collection" ? "true" : "false");
           document.getElementById("tabComments").setAttribute("aria-pressed", currentView === "comments" ? "true" : "false");
+          document.getElementById("tabGacha").setAttribute("aria-pressed", currentView === "gacha" ? "true" : "false");
           if (currentView === "collection") renderCollection();
           if (currentView === "comments") fetchComments();
+          if (currentView === "gacha") renderGacha();
           if (!noScroll) window.scrollTo({ top: 0, behavior: "smooth" });
         }
         document.getElementById("tabTracker").addEventListener("click", function () { setView("tracker"); });
         document.getElementById("tabCollection").addEventListener("click", function () { setView("collection"); });
         document.getElementById("tabComments").addEventListener("click", function () { setView("comments"); });
+        document.getElementById("tabGacha").addEventListener("click", function () { setView("gacha"); });
         // Menu links point at tracker sections: leave the collection view first.
-        // The コメント link switches to the comments view instead.
+        // The コメント / ガチャ履歴 links switch to their own views instead.
         document.querySelectorAll("#menuNav a").forEach(function (a) {
           a.addEventListener("click", function () {
-            if (a.getAttribute("data-view-link") === "comments") setView("comments", true);
+            var vl = a.getAttribute("data-view-link");
+            if (vl) setView(vl, true);
             else if (currentView !== "tracker") setView("tracker", true);
           });
         });
@@ -3513,7 +3674,7 @@
         });
       })();
     </script>
-  <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script>
+  <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
 <script data-goatcounter="https://yukimendifku.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

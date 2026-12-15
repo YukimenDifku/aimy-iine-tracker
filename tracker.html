@@ -399,9 +399,16 @@
       .gacha-count { color: var(--muted); font-size: 0.9rem; font-weight: 700; margin: 8px 0 12px; text-align: center; }
       .gacha-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
       .gacha-item {
+        position: relative; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
         background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
-        padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+        padding: 12px 36px 12px 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
       }
+      .gacha-item::after {
+        content: "›"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+        color: var(--accent-deep); font-size: 1.35rem; font-weight: 800; line-height: 1;
+      }
+      .gacha-item:hover { border-color: var(--accent); }
+      .gacha-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .gacha-name { font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; }
       .gacha-badge {
         flex: none; font-size: 0.78rem; font-weight: 800; border-radius: 999px; padding: 2px 10px;
@@ -414,6 +421,41 @@
       @media (min-width: 960px) {
         .gacha-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       }
+      /* ガチャ詳細モーダル（行をタップで開く） */
+      .gacha-modal {
+        position: fixed; inset: 0; z-index: 80; background: rgba(30, 10, 20, 0.55);
+        display: none; align-items: center; justify-content: center;
+        padding: 16px 12px max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px), 16px);
+      }
+      .gacha-modal.open { display: flex; }
+      .gacha-modal-panel {
+        background: var(--surface); color: var(--ink); border-radius: 18px; box-shadow: var(--shadow);
+        width: min(680px, 100%); max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+        padding: 16px 16px 18px;
+      }
+      .gacha-modal-head { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; }
+      .gacha-modal-head h3 { font-size: 1.15rem; font-weight: 800; margin: 2px 0 0; flex: 1; overflow-wrap: anywhere; line-height: 1.45; }
+      .gacha-modal-x {
+        flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid var(--line);
+        background: var(--surface-2); color: var(--muted); font-size: 1.15rem; font-weight: 800; line-height: 1;
+        display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+      }
+      .gacha-modal-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .gacha-banner { width: 100%; display: block; border-radius: 14px; background: var(--surface-2); margin: 0 0 12px; }
+      .gacha-desc { color: var(--muted); margin: 0 0 12px; font-size: 0.94rem; overflow-wrap: anywhere; }
+      .gacha-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+      .gacha-stat { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; text-align: center; }
+      .gacha-stat.wide { grid-column: 1 / -1; }
+      .gacha-stat-label { color: var(--muted); font-size: 0.84rem; font-weight: 700; margin: 0 0 2px; }
+      .gacha-stat-value { font-weight: 800; font-size: 0.98rem; overflow-wrap: anywhere; }
+      .gacha-detail-note { color: var(--muted); text-align: center; margin: 18px 0; font-weight: 700; }
+      .gacha-items-title { font-weight: 800; font-size: 1rem; margin: 0 0 10px; }
+      .gacha-items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      @media (min-width: 640px) {
+        .gacha-items-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .gacha-modal-panel { padding: 20px 22px 22px; }
+      }
+      .gacha-modal-foot { text-align: center; margin-top: 18px; }
       @media (max-width: 520px) {
         .view-tabs button { font-size: 0.88rem; padding: 10px 2px; white-space: nowrap; }
       }
@@ -761,7 +803,7 @@
       <!-- ガチャ履歴：Aimyのガチャ名・開催期間・アイテム件数の一覧 -->
       <section class="card" id="gachaCard" aria-label="ガチャ履歴">
         <h2>ガチャ履歴</h2>
-        <p class="gacha-guide">Aimyのガチャを、開始日時が新しい順に並べています。排出アイテムなどの詳しい内容は、Aimy Closetのガチャ履歴ページで確認できます。</p>
+        <p class="gacha-guide">Aimyのガチャを、開始日時が新しい順に並べています。ガチャの名前をタップすると、バナーやレアリティ構成、排出アイテムなどの詳細が見られます。</p>
         <p class="gacha-source">データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは2026年12月15日確認</p>
         <a class="btn sub small gacha-link" href="https://aimycloset.jp/gacha" target="_blank" rel="noopener noreferrer">Aimy Closetのガチャ履歴ページを見る →</a>
         <div class="gacha-controls">
@@ -1111,6 +1153,20 @@
         <br />
         <button type="button" class="lb-close" id="lightboxClose">閉じる</button>
       </figure>
+    </div>
+
+    <!-- ガチャ詳細（ガチャ履歴の行をタップで開く） -->
+    <div class="gacha-modal" id="gachaModal" role="dialog" aria-modal="true" aria-labelledby="gachaModalTitle" hidden>
+      <div class="gacha-modal-panel">
+        <div class="gacha-modal-head">
+          <h3 id="gachaModalTitle"></h3>
+          <button type="button" class="gacha-modal-x" id="gachaModalX" aria-label="閉じる">✕</button>
+        </div>
+        <div id="gachaModalBody"></div>
+        <div class="gacha-modal-foot">
+          <button type="button" class="btn sub" id="gachaModalCloseBtn">閉じる</button>
+        </div>
+      </div>
     </div>
     <script>
       (function () {
@@ -2058,10 +2114,10 @@
         /* ---------- ガチャ履歴 ----------
            データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは
            2026年12月15日確認。ガチャ名・開催期間・アイテム件数のテキスト
-           一覧のみで、画像は載せていない。開催中ガチャは開始日・件数が
-           不明なため start / count を null にして「開催中 〜 終了日時」と
-           表示し、件数は出さない。詳しくは https://aimycloset.jp/gacha へ
-           リンクする。 */
+           一覧。開催中ガチャは開始日・件数が不明なため start / count を
+           null にして「開催中 〜 終了日時」と表示し、件数は出さない。
+           行をタップすると gachas.json の詳細（バナー・構成・排出アイテム）
+           をモーダルで表示する（下の「ガチャ詳細」参照）。 */
         var GACHA = [
           { name: "スノーフェアリー・ロマンス", start: null, end: "2027/02/15 15:00", count: null },
           { name: "劇薬♡ラブカルテ", start: null, end: "2027/02/12 15:00", count: null },
@@ -2164,12 +2220,12 @@
             var period = g.start && g.end ? g.start + " ～ " + g.end
               : g.end ? "開催中 〜 " + g.end
               : "常設 ～ 終了予定なし";
-            return '<li class="gacha-item">' +
+            return '<li><button type="button" class="gacha-item" data-gacha-name="' + esc(g.name) + '" aria-haspopup="dialog" aria-label="' + esc(g.name) + 'の詳細を見る">' +
               '<span class="gacha-name">' + esc(g.name) + '</span>' +
               '<span class="gacha-badge' + badgeCls + '">' + badge + '</span>' +
               (g.count != null ? '<span class="gacha-items-count num">アイテム ' + g.count + '件</span>' : '') +
               '<span class="gacha-period num">' + esc(period) + '</span>' +
-              '</li>';
+              '</button></li>';
           }).join("");
         }
         document.getElementById("gachaSearch").addEventListener("input", renderGacha);
@@ -2326,6 +2382,217 @@
             if (entries[0].isIntersecting && currentView === "items" && itemsData && itemsShown < itemsFiltered.length) appendItemsPage();
           }, { rootMargin: "600px" }).observe(document.getElementById("itemsSentinel"));
         }
+        /* ---------- ガチャ詳細 ----------
+           gachas.json（47件：id / slug / title / banner / start / end /
+           description / items[{id, rarity, category, name, image}]）を
+           fetch し、タイトルが一致するガチャの詳細をモーダルで表示する。
+           一致しない開催中ガチャは「アイテム詳細は未登録です」と表示する。
+           ♥お気に入りはアイテム図鑑と同じ itemFavSet / ITEM_FAV_KEY を共有。 */
+        var GACHAS_URL = "https://yukimendifku.github.io/aimy-iine-tracker/gachas.json";
+        var gachaDetailData = null;    // 読み込み済み詳細配列（未読み込みは null）
+        var gachaDetailLoading = false;
+        var gachaModalLocal = null;    // モーダルで開いている行のローカルデータ
+        var gachaModalReturnFocus = null;
+        function normGachaTitle(s) {
+          return String(s || "").toLowerCase().replace(/[Іі]/g, "i")
+            .replace(/[\s　・･♡♥~〜～!！?？…‥「」『』【】()（）\-ー―—_\/]/g, "");
+        }
+        function parseDetailDate(s) {
+          if (!s) return null;
+          var d = parseGachaDate(String(s).replace(/-/g, "/").replace("T", " "));
+          if (d) return d;
+          var t = Date.parse(s);
+          return isNaN(t) ? null : new Date(t);
+        }
+        function fmtDetailDate(s) {
+          var d = parseDetailDate(s);
+          if (!d) return s ? String(s) : "";
+          function p(n) { return (n < 10 ? "0" : "") + n; }
+          return d.getFullYear() + "/" + p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+        }
+        function findGachaDetail(local) {
+          if (!gachaDetailData) return null;
+          var i, d;
+          for (i = 0; i < gachaDetailData.length; i++) {
+            if (gachaDetailData[i].title === local.name) return gachaDetailData[i];
+          }
+          var nl = normGachaTitle(local.name);
+          for (i = 0; i < gachaDetailData.length; i++) {
+            d = gachaDetailData[i];
+            if (nl && normGachaTitle(d.title) === nl) return d;
+          }
+          for (i = 0; i < gachaDetailData.length; i++) {
+            d = gachaDetailData[i];
+            var nd = normGachaTitle(d.title);
+            if (nl.length >= 4 && nd.length >= 4 && (nl.indexOf(nd) === 0 || nd.indexOf(nl) === 0)) return d;
+          }
+          if (local.start && local.end) {
+            for (i = 0; i < gachaDetailData.length; i++) {
+              d = gachaDetailData[i];
+              if (fmtDetailDate(d.start) === local.start && fmtDetailDate(d.end) === local.end) return d;
+            }
+          }
+          return null;
+        }
+        function countByKey(items, key) {
+          var order = [], counts = {};
+          items.forEach(function (it) {
+            var v = String(it[key] || "");
+            if (!v) return;
+            if (!(v in counts)) { counts[v] = 0; order.push(v); }
+            counts[v] += 1;
+          });
+          return order.map(function (v) { return { key: v, count: counts[v] }; });
+        }
+        function rarityRank(r) {
+          var u = String(r || "").toUpperCase();
+          if (u.indexOf("SSR") !== -1) return 0;
+          if (u.indexOf("SR") !== -1) return 1;
+          if (u === "R") return 2;
+          if (u === "N") return 3;
+          return 4;
+        }
+        function gachaStatHtml(label, value, wide) {
+          return '<div class="gacha-stat' + (wide ? " wide" : "") + '">' +
+            '<p class="gacha-stat-label">' + esc(label) + '</p>' +
+            '<div class="gacha-stat-value num">' + esc(value) + '</div></div>';
+        }
+        function setGachaModalBody(title, html) {
+          document.getElementById("gachaModalTitle").textContent = title;
+          document.getElementById("gachaModalBody").innerHTML = html;
+        }
+        function showGachaUnregistered(local) {
+          setGachaModalBody(local.name,
+            '<div class="gacha-stats">' +
+              gachaStatHtml("終了日時", local.end ? fmtDetailDate(local.end) + " まで" : "終了予定なし（常設）", true) +
+            '</div>' +
+            '<p class="gacha-detail-note">アイテム詳細は未登録です</p>');
+        }
+        function showGachaDetail(local, detail) {
+          var items = Array.isArray(detail.items) ? detail.items.filter(function (it) { return it && (it.name || it.image); }) : [];
+          var startS = detail.start || local.start;
+          var endS = detail.end || local.end;
+          var period = startS && endS ? fmtDetailDate(startS) + " ～ " + fmtDetailDate(endS)
+            : endS ? "開催中 〜 " + fmtDetailDate(endS)
+            : "常設 ～ 終了予定なし";
+          var startD = parseDetailDate(startS), endD = parseDetailDate(endS);
+          var days = startD && endD ? (Math.floor((endD - startD) / 86400000) + 1) + "日"
+            : endD ? "開催中" : "常設";
+          var rarities = countByKey(items, "rarity").sort(function (a, b) { return rarityRank(a.key) - rarityRank(b.key); });
+          var categories = countByKey(items, "category").sort(function (a, b) { return b.count - a.count; });
+          function joinCounts(list) {
+            return list.length ? list.map(function (c) { return c.key + " " + c.count + "件"; }).join("・") : "—";
+          }
+          var sortedItems = items.slice().sort(function (a, b) { return rarityRank(a.rarity) - rarityRank(b.rarity); });
+          var title = detail.title || local.name;
+          setGachaModalBody(title,
+            (detail.banner ? '<img class="gacha-banner" src="' + esc(detail.banner) + '" alt="' + esc(title) + 'のバナー" loading="lazy" />' : '') +
+            (detail.description ? '<p class="gacha-desc">' + esc(detail.description) + '</p>' : '') +
+            '<div class="gacha-stats">' +
+              gachaStatHtml("開催期間", period, true) +
+              gachaStatHtml("レアリティ構成", joinCounts(rarities), false) +
+              gachaStatHtml("開催日数", days, false) +
+              gachaStatHtml("カテゴリ構成", joinCounts(categories), true) +
+            '</div>' +
+            (sortedItems.length
+              ? '<p class="gacha-items-title">排出アイテム（' + sortedItems.length + '件）</p>' +
+                '<div class="gacha-items-grid">' + sortedItems.map(itemCardHtml).join("") + '</div>'
+              : '<p class="gacha-detail-note">アイテム詳細は未登録です</p>'));
+        }
+        function showGachaDetailError(local) {
+          // gachas.json に無い開催中ガチャは、読み込み失敗時も未登録表示でよい
+          if (!local.start && local.count == null) { showGachaUnregistered(local); return; }
+          setGachaModalBody(local.name,
+            '<p class="gacha-detail-note">詳細データを読み込めませんでした。通信環境を確認して、もう一度お試しください。</p>' +
+            '<p style="text-align:center;margin:0;"><button type="button" class="btn sub small" data-gacha-retry="1">もう一度読み込む</button></p>');
+        }
+        function loadGachaDetail(local) {
+          if (gachaDetailData) {
+            var detail = findGachaDetail(local);
+            if (detail) showGachaDetail(local, detail); else showGachaUnregistered(local);
+            return;
+          }
+          setGachaModalBody(local.name, '<p class="gacha-detail-note">詳細を読み込み中…</p>');
+          if (gachaDetailLoading) return;
+          gachaDetailLoading = true;
+          fetch(GACHAS_URL)
+            .then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              return res.json();
+            })
+            .then(function (data) {
+              var arr = Array.isArray(data) ? data : (data && Array.isArray(data.gachas) ? data.gachas : []);
+              gachaDetailData = arr.filter(function (g) { return g && g.title; });
+              gachaDetailLoading = false;
+              if (gachaModalLocal) loadGachaDetail(gachaModalLocal);
+            })
+            .catch(function () {
+              gachaDetailLoading = false;
+              if (gachaModalLocal) showGachaDetailError(gachaModalLocal);
+            });
+        }
+        function openGachaModal(local, trigger) {
+          gachaModalLocal = local;
+          gachaModalReturnFocus = trigger || null;
+          var modal = document.getElementById("gachaModal");
+          modal.hidden = false;
+          modal.classList.add("open");
+          document.body.style.overflow = "hidden";
+          var panel = modal.querySelector(".gacha-modal-panel");
+          if (panel) panel.scrollTop = 0;
+          loadGachaDetail(local);
+          document.getElementById("gachaModalX").focus();
+        }
+        function closeGachaModal() {
+          var modal = document.getElementById("gachaModal");
+          modal.classList.remove("open");
+          modal.hidden = true;
+          document.body.style.overflow = "";
+          gachaModalLocal = null;
+          if (gachaModalReturnFocus && document.contains(gachaModalReturnFocus)) gachaModalReturnFocus.focus();
+          gachaModalReturnFocus = null;
+        }
+        document.getElementById("gachaList").addEventListener("click", function (ev) {
+          var btn = ev.target;
+          while (btn && btn !== this && !(btn instanceof HTMLElement && btn.getAttribute("data-gacha-name") !== null)) btn = btn.parentNode;
+          if (!(btn instanceof HTMLElement)) return;
+          var name = btn.getAttribute("data-gacha-name");
+          for (var i = 0; i < GACHA.length; i++) {
+            if (GACHA[i].name === name) { openGachaModal(GACHA[i], btn); return; }
+          }
+        });
+        document.getElementById("gachaModalX").addEventListener("click", closeGachaModal);
+        document.getElementById("gachaModalCloseBtn").addEventListener("click", closeGachaModal);
+        document.getElementById("gachaModal").addEventListener("click", function (ev) {
+          if (ev.target === this) closeGachaModal();
+        });
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key === "Escape" && !document.getElementById("gachaModal").hidden) closeGachaModal();
+        });
+        document.getElementById("gachaModalBody").addEventListener("click", function (ev) {
+          var el = ev.target;
+          while (el && el !== this && !(el instanceof HTMLElement &&
+              (el.getAttribute("data-item-fav") !== null || el.getAttribute("data-gacha-retry") !== null))) el = el.parentNode;
+          if (!(el instanceof HTMLElement)) return;
+          if (el.getAttribute("data-gacha-retry") !== null) {
+            if (gachaModalLocal) loadGachaDetail(gachaModalLocal);
+            return;
+          }
+          var id = el.getAttribute("data-item-fav");
+          if (id === null) return;
+          if (itemFavSet[id]) delete itemFavSet[id]; else itemFavSet[id] = true;
+          saveItemFavs();
+          var pressed = itemFavSet[id] ? "true" : "false";
+          el.setAttribute("aria-pressed", pressed);
+          // アイテム図鑑側の同じカードにも反映する
+          var sel = '#itemsGrid [data-item-fav="' + id.replace(/["\\]/g, "\\$&") + '"]';
+          document.querySelectorAll(sel).forEach(function (b) { b.setAttribute("aria-pressed", pressed); });
+          if (itemsData) { if (itemsFavOnly) renderItems(); else updateItemsCount(); }
+        });
+        // バナー・アイテム画像が読み込めなかったら、その画像だけ隠す
+        document.getElementById("gachaModalBody").addEventListener("error", function (ev) {
+          if (ev.target && ev.target.tagName === "IMG") ev.target.style.display = "none";
+        }, true);
         function setView(v, noScroll) {
           currentView = v === "collection" ? "collection" : (v === "comments" ? "comments" : (v === "gacha" ? "gacha" : (v === "items" ? "items" : "tracker")));
           document.body.classList.toggle("view-collection", currentView === "collection");

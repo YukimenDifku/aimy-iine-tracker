@@ -411,6 +411,7 @@
       }
       .gacha-item:hover { border-color: var(--accent); }
       .gacha-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .gacha-banner { flex: 1 1 100%; width: 100%; height: auto; aspect-ratio: 880 / 150; object-fit: cover; border-radius: 10px; display: block; }
       .gacha-name { font-weight: 800; font-size: 1.02rem; overflow-wrap: anywhere; }
       .gacha-badge {
         flex: none; font-size: 0.78rem; font-weight: 800; border-radius: 999px; padding: 2px 10px;
@@ -2202,9 +2203,19 @@
           if (g.start && now < parseGachaDate(g.start)) return "upcoming";
           return "active";
         }
+        var gachaBanners = null;
+        function ensureGachaBanners() {
+          if (gachaBanners !== null) return;
+          gachaBanners = {};
+          fetch(GACHAS_URL).then(function (r) { return r.json(); }).then(function (arr) {
+            (arr || []).forEach(function (d) { if (d && d.title && d.banner) gachaBanners[String(d.title).replace(/[〜～]/g, "~")] = d.banner; });
+            if (currentView === "gacha") renderGacha();
+          }).catch(function () {});
+        }
         function renderGacha() {
           var list = document.getElementById("gachaList");
           if (!list) return;
+          ensureGachaBanners();
           var qWords = (document.getElementById("gachaSearch").value || "").split(/[\s\u3000]+/).map(normSearchText).filter(Boolean);
           var items = GACHA.filter(function (g) {
             var st = gachaStatus(g);
@@ -2225,7 +2236,9 @@
             var period = g.start && g.end ? g.start + " ～ " + g.end
               : g.end ? (st === "ended" ? "〜 " + g.end + " 終了" : "開催中 〜 " + g.end)
               : "常設 ～ 終了予定なし";
+            var banner = gachaBanners && gachaBanners[String(g.name).replace(/[〜～]/g, "~")];
             return '<li><button type="button" class="gacha-item" data-gacha-name="' + esc(g.name) + '" aria-haspopup="dialog" aria-label="' + esc(g.name) + 'の詳細を見る">' +
+              (banner ? '<img class="gacha-banner" src="' + esc(banner) + '" alt="" loading="lazy" onerror="this.remove()" />' : '') +
               '<span class="gacha-name">' + esc(g.name) + '</span>' +
               '<span class="gacha-badge' + badgeCls + '">' + badge + '</span>' +
               (g.count != null ? '<span class="gacha-items-count num">アイテム ' + g.count + '件</span>' : '') +

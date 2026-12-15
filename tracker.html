@@ -2207,12 +2207,12 @@
         function renderGacha() {
           var list = document.getElementById("gachaList");
           if (!list) return;
-          var q = (document.getElementById("gachaSearch").value || "").trim().toLowerCase();
+          var qWords = (document.getElementById("gachaSearch").value || "").split(/[\s\u3000]+/).map(normSearchText).filter(Boolean);
           var items = GACHA.filter(function (g) {
             var st = gachaStatus(g);
             if (gachaFilter === "active" && st !== "active" && st !== "permanent") return false;
             if (gachaFilter === "ended" && st !== "ended") return false;
-            if (q && g.name.toLowerCase().indexOf(q) === -1) return false;
+            if (qWords.length) { var gn = normSearchText(g.name); for (var qi = 0; qi < qWords.length; qi++) if (gn.indexOf(qWords[qi]) === -1) return false; }
             return true;
           });
           document.getElementById("gachaFilterAll").setAttribute("aria-pressed", gachaFilter === "all" ? "true" : "false");
@@ -2300,16 +2300,28 @@
           itemsShown += next.length;
           updateItemsCount();
         }
+        function normSearchText(v) {
+          var t = String(v || "").toLowerCase();
+          try { t = t.normalize("NFKC"); } catch (e) {}
+          t = t.replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); });
+          var small = { "ァ":"ア","ィ":"イ","ゥ":"ウ","ェ":"エ","ォ":"オ","ャ":"ヤ","ュ":"ユ","ョ":"ヨ","ッ":"ツ","ヮ":"ワ","ヵ":"カ","ヶ":"ケ" };
+          t = t.replace(/[ァィゥェォャュョッヮヵヶ]/g, function (c) { return small[c] || c; });
+          t = t.replace(/ー/g, "").replace(/[・･\s\u3000()（）「」『』【】♡♥☆★♪~〜～!！?？.,、。:：;；/／\\|｜_-]/g, "");
+          return t;
+        }
         function renderItems() {
           if (!itemsData) return;
-          var q = (document.getElementById("itemsSearch").value || "").trim().toLowerCase();
+          var qWords = (document.getElementById("itemsSearch").value || "").split(/[\s\u3000]+/).map(normSearchText).filter(Boolean);
           var cat = document.getElementById("itemsCategory").value;
           var rar = document.getElementById("itemsRarity").value;
           itemsFiltered = itemsData.filter(function (it) {
             if (itemsFavOnly && !itemFavSet[String(it.id)]) return false;
             if (cat && String(it.category || "") !== cat) return false;
             if (rar && String(it.rarity || "") !== rar) return false;
-            if (q && String(it.name || "").toLowerCase().indexOf(q) === -1) return false;
+            if (qWords.length) {
+              if (!it._search) it._search = normSearchText([it.name, it.category, it.rarity, it.gacha].join(" "));
+              for (var qi = 0; qi < qWords.length; qi++) if (it._search.indexOf(qWords[qi]) === -1) return false;
+            }
             return true;
           });
           document.getElementById("itemsFavOnly").setAttribute("aria-pressed", itemsFavOnly ? "true" : "false");

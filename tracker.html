@@ -807,7 +807,6 @@
         <h2>ガチャ履歴</h2>
         <p class="gacha-guide">Aimyのガチャを、開始日時が新しい順に並べています。ガチャの名前をタップすると、バナーやレアリティ構成、排出アイテムなどの詳細が見られます。</p>
         <p class="gacha-source">データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは2026年12月15日確認</p>
-        <a class="btn sub small gacha-link" href="https://aimycloset.jp/gacha" target="_blank" rel="noopener noreferrer">Aimy Closetのガチャ履歴ページを見る →</a>
         <div class="gacha-controls">
           <label class="f">ガチャ名で検索
             <input type="search" id="gachaSearch" placeholder="例： ハロウィン" autocomplete="off" />
@@ -828,7 +827,6 @@
         <h2>アイテム図鑑</h2>
         <p class="items-guide">今までの衣装やアイテムを全部見られます。気に入ったものは ♥ をタップしてお気に入りに入れてください（このブラウザに保存されます）。</p>
         <p class="items-source">データ・画像出典：Aimy Closet</p>
-        <a class="btn sub small items-link" href="https://aimycloset.jp/item" target="_blank" rel="noopener noreferrer">Aimy Closetのアイテム図鑑を見る →</a>
         <div class="items-controls">
           <label class="f">アイテム名で検索
             <input type="search" id="itemsSearch" placeholder="例： ドレス" autocomplete="off" />
@@ -1142,7 +1140,7 @@
       </section>
 
       <footer class="site-footer">
-        <p>免責事項：本サイトはファンメイドの非公式サイトであり、アイミー株式会社およびAimy Closetとは関係ありません。掲載している画像・名称等の権利は各権利者に帰属します。ガチャ・アイテムのデータはAimy Closet（aimycloset.jp）を出典としており、内容の正確性を保証するものではありません。権利者からの削除要請があった場合は速やかに対応します。非営利で運営しています。</p>
+        <p>免責事項：本サイトはファンメイドの非公式サイトであり、アイミー株式会社およびAimy Closetとは関係ありません。掲載している画像・名称等の権利は各権利者に帰属します。ガチャ・アイテムのデータはAimy Closetを出典としており、内容の正確性を保証するものではありません。権利者からの削除要請があった場合は速やかに対応します。非営利で運営しています。</p>
       </footer>
     </main>
 
@@ -2241,7 +2239,7 @@
         document.getElementById("gachaFilterEnded").addEventListener("click", function () { gachaFilter = "ended"; renderGacha(); });
         /* ---------- アイテム図鑑 ----------
            データは items.json（約1150件：id / rarity / category / name / image）を
-           fetch して使う。データ・画像出典：Aimy Closet（https://aimycloset.jp/item）。
+           fetch して使う。データ・画像出典：Aimy Closet。
            お気に入りは別の localStorage キーに保存し、記録データには触らない。 */
         var ITEMS_URL = "https://yukimendifku.github.io/aimy-iine-tracker/items.json";
         var ITEM_FAV_KEY = "aimy-item-favs-v1";

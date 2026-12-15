@@ -2289,7 +2289,14 @@
         }
         /* 正規化済み文字列に全語が含まれるか（AND検索） */
         function matchesSearchTerms(normalizedText, terms) {
-          return terms.every(function (term) { return normalizedText.indexOf(term) !== -1; });
+          return terms.every(function (term) {
+            if (normalizedText.indexOf(term) !== -1) return true;
+            /* 同義語：「ケモミミ」は耳系アイテム全部、「ネコミミ」→「ネコ耳」など */
+            if (term === "ケモミミ" || term === "ケモ耳") return normalizedText.indexOf("耳") !== -1;
+            if (term.indexOf("ミミ") !== -1 && normalizedText.indexOf(term.replace(/ミミ/g, "耳")) !== -1) return true;
+            if (term.indexOf("耳") !== -1 && normalizedText.indexOf(term.replace(/耳/g, "ミミ")) !== -1) return true;
+            return false;
+          });
         }
         function renderGacha() {
           var list = document.getElementById("gachaList");

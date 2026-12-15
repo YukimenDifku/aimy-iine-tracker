@@ -311,12 +311,12 @@
 
       /* 表示切り替え（記録帳／コレクション） */
       .view-tabs {
-        display: flex; background: var(--accent-soft); border-radius: 14px; padding: 4px; gap: 4px;
+        display: flex; flex-wrap: wrap; background: var(--accent-soft); border-radius: 14px; padding: 4px; gap: 4px;
         margin: 0 0 18px;
       }
       .view-tabs button {
-        flex: 1; border: none; background: transparent; color: var(--accent-deep); font-weight: 800;
-        cursor: pointer; border-radius: 10px; padding: 10px 12px; min-height: 3rem; font-size: 1rem;
+        flex: 1 1 28%; border: none; background: transparent; color: var(--accent-deep); font-weight: 800;
+        cursor: pointer; border-radius: 10px; padding: 10px 8px; min-height: 3rem; font-size: 1rem; white-space: nowrap;
       }
       .view-tabs button[aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow); color: var(--ink); }
       .view-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -415,7 +415,62 @@
         .gacha-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
       }
       @media (max-width: 520px) {
-        .view-tabs button { font-size: 0.82rem; padding: 10px 2px; white-space: nowrap; }
+        .view-tabs button { font-size: 0.88rem; padding: 10px 2px; white-space: nowrap; }
+      }
+      /* アイテム図鑑ビュー */
+      #itemsCard { display: none; }
+      body.view-items #itemsCard { display: block; }
+      body.view-items #setupGuide,
+      body.view-items #introCard,
+      body.view-items .layout-main,
+      body.view-items #listCard,
+      body.view-items .layout-bottom,
+      body.view-items #installCard { display: none !important; }
+      .items-guide { color: var(--muted); margin: 0 0 10px; font-size: 0.95rem; }
+      .items-source { color: var(--muted); margin: 0 0 14px; font-size: 0.88rem; }
+      .items-link { text-decoration: none; display: inline-flex; align-items: center; margin: 0 0 16px; }
+      .items-controls { display: flex; flex-direction: column; gap: 12px; margin: 0 0 6px; }
+      .items-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .items-count { color: var(--muted); font-size: 0.9rem; font-weight: 700; margin: 8px 0 12px; text-align: center; }
+      .items-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .item-card {
+        position: relative; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface);
+        display: flex; flex-direction: column;
+      }
+      .item-card img {
+        width: 100%; aspect-ratio: 1 / 1; object-fit: contain; display: block; background: var(--surface-2);
+      }
+      .item-body { padding: 9px 10px 11px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+      .item-name { font-weight: 800; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; }
+      .item-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+      .item-badge {
+        font-size: 0.74rem; font-weight: 800; border-radius: 999px; padding: 2px 9px;
+        background: var(--accent-faint); color: var(--muted);
+      }
+      .item-badge.r-ssr { background: #fde9b8; color: #8a5a00; }
+      .item-badge.r-sr { background: #e9ddfb; color: #5b3a9e; }
+      .item-badge.r-r { background: #d9ecfd; color: #1d5c99; }
+      .item-badge.r-n { background: #e8e8e8; color: #555555; }
+      .item-fav {
+        position: absolute; top: 8px; right: 8px; z-index: 2;
+        width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid rgba(51,38,46,0.08);
+        background: rgba(255,255,255,0.92); color: #cbb0bf; font-size: 1.3rem; line-height: 1;
+        display: flex; align-items: center; justify-content: center; cursor: pointer;
+        box-shadow: 0 2px 6px rgba(51,38,46,0.28); padding: 0;
+      }
+      .item-fav[aria-pressed="true"] { color: var(--accent); }
+      .item-fav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .items-more-wrap { text-align: center; margin-top: 16px; }
+      #itemsMoreBtn[hidden] { display: none; }
+      #itemsSentinel { height: 1px; }
+      @media (min-width: 640px) {
+        .items-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      }
+      @media (min-width: 960px) {
+        .items-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+      }
+      @media (max-width: 520px) {
+        .items-selects { grid-template-columns: 1fr; }
       }
       .comment-guide { color: var(--muted); margin: 0 0 14px; font-size: 0.95rem; }
       label.f textarea {
@@ -614,6 +669,7 @@
         <li><a href="#dataCard"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg></span>データの管理</a></li>
         <li><a href="#installCard"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></span>ホーム画面に追加</a></li>
         <li><a href="#commentsCard" data-view-link="comments"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>コメント</a></li>
+        <li><a href="#itemsCard" data-view-link="items"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg></span>アイテム図鑑</a></li>
         <li><a href="#gachaCard" data-view-link="gacha"><span class="m-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/></svg></span>ガチャ履歴</a></li>
       </ul>
       <p class="menu-foot">タップすると、その項目までスクロールします。</p>
@@ -626,12 +682,13 @@
         <a class="btn sub small" href="index.html">初めての方はこちら → 紹介ページ</a>
       </div>
 
-      <!-- 表示切り替え：記録帳／コレクション／コメント／ガチャ履歴 -->
+      <!-- 表示切り替え：記録帳／コレクション／コメント／ガチャ履歴／アイテム図鑑 -->
       <div class="view-tabs" role="group" aria-label="表示切り替え">
         <button type="button" id="tabTracker" aria-pressed="true">記録帳</button>
         <button type="button" id="tabCollection" aria-pressed="false">コレクション</button>
         <button type="button" id="tabComments" aria-pressed="false">コメント</button>
         <button type="button" id="tabGacha" aria-pressed="false">ガチャ履歴</button>
+        <button type="button" id="tabItems" aria-pressed="false">アイテム図鑑</button>
       </div>
 
       <!-- コレクション：記録に付けたチェキ画像のギャラリー（写真＋日付だけ） -->
@@ -720,6 +777,43 @@
         <p class="gacha-count num" id="gachaCount" aria-live="polite"></p>
         <ul class="gacha-list" id="gachaList"></ul>
         <p class="empty-note" id="gachaEmpty" hidden>条件に合うガチャがありません。検索の言葉や絞り込みを変えてみてください。</p>
+      </section>
+
+      <!-- アイテム図鑑：衣装・アイテムの一覧（データは items.json を読み込む） -->
+      <section class="card" id="itemsCard" aria-label="アイテム図鑑">
+        <h2>アイテム図鑑</h2>
+        <p class="items-guide">今までの衣装やアイテムを全部見られます。気に入ったものは ♥ をタップしてお気に入りに入れてください（このブラウザに保存されます）。</p>
+        <p class="items-source">データ・画像出典：Aimy Closet</p>
+        <a class="btn sub small items-link" href="https://aimycloset.jp/item" target="_blank" rel="noopener noreferrer">Aimy Closetのアイテム図鑑を見る →</a>
+        <div class="items-controls">
+          <label class="f">アイテム名で検索
+            <input type="search" id="itemsSearch" placeholder="例： ドレス" autocomplete="off" />
+          </label>
+          <div class="items-selects">
+            <label class="f">カテゴリ
+              <select id="itemsCategory"><option value="">すべてのカテゴリ</option></select>
+            </label>
+            <label class="f">レアリティ
+              <select id="itemsRarity"><option value="">すべてのレアリティ</option></select>
+            </label>
+          </div>
+          <div class="chips" role="group" aria-label="お気に入りで絞り込み">
+            <button type="button" class="chip" id="itemsFavOnly" aria-pressed="false">♥ お気に入りだけ</button>
+          </div>
+        </div>
+        <p class="items-count num" id="itemsCount" aria-live="polite"></p>
+        <p class="empty-note" id="itemsLoading" hidden>読み込み中…</p>
+        <p class="empty-note" id="itemsError" role="alert" hidden></p>
+        <div class="form-actions" id="itemsRetryWrap" hidden>
+          <button type="button" class="btn sub small" id="itemsRetryBtn">もう一度読み込む</button>
+        </div>
+        <div class="items-grid" id="itemsGrid"></div>
+        <p class="empty-note" id="itemsEmpty" hidden>条件に合うアイテムがありません。検索の言葉や絞り込みを変えてみてください。</p>
+        <p class="empty-note" id="itemsFavEmpty" hidden>お気に入りはまだありません。カード右上の ♥ をタップするとお気に入りに入って、ここにだけ並べられます。</p>
+        <div id="itemsSentinel" aria-hidden="true"></div>
+        <div class="items-more-wrap">
+          <button type="button" class="btn sub" id="itemsMoreBtn" hidden>もっと見る</button>
+        </div>
       </section>
 
       <!-- 初回ガイド -->
@@ -2059,24 +2153,178 @@
         document.getElementById("gachaFilterAll").addEventListener("click", function () { gachaFilter = "all"; renderGacha(); });
         document.getElementById("gachaFilterActive").addEventListener("click", function () { gachaFilter = "active"; renderGacha(); });
         document.getElementById("gachaFilterEnded").addEventListener("click", function () { gachaFilter = "ended"; renderGacha(); });
+        /* ---------- アイテム図鑑 ----------
+           データは items.json（約1150件：id / rarity / category / name / image）を
+           fetch して使う。データ・画像出典：Aimy Closet（https://aimycloset.jp/item）。
+           お気に入りは別の localStorage キーに保存し、記録データには触らない。 */
+        var ITEMS_URL = "https://yukimendifku.github.io/aimy-iine-tracker/items.json";
+        var ITEM_FAV_KEY = "aimy-item-favs-v1";
+        var ITEMS_PAGE = 60;
+        var itemsData = null;      // 読み込み済みアイテム配列（未読み込みは null）
+        var itemsLoading = false;
+        var itemsFiltered = [];
+        var itemsShown = 0;
+        var itemsFavOnly = false;
+        var itemFavSet = (function () {
+          var set = {};
+          try {
+            var raw = localStorage.getItem(ITEM_FAV_KEY);
+            var arr = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(arr)) arr.forEach(function (id) { set[String(id)] = true; });
+          } catch (e) { /* storage unavailable */ }
+          return set;
+        })();
+        function saveItemFavs() {
+          try { localStorage.setItem(ITEM_FAV_KEY, JSON.stringify(Object.keys(itemFavSet))); } catch (e) {}
+        }
+        function itemFavCount() { return Object.keys(itemFavSet).length; }
+        function rarityClass(r) {
+          var u = String(r || "").toUpperCase();
+          if (u.indexOf("SSR") !== -1) return " r-ssr";
+          if (u.indexOf("SR") !== -1) return " r-sr";
+          if (u === "R") return " r-r";
+          if (u === "N") return " r-n";
+          return "";
+        }
+        function itemCardHtml(it) {
+          var fav = !!itemFavSet[String(it.id)];
+          var name = it.name || "";
+          return '<div class="item-card">' +
+            (it.image ? '<img src="' + esc(it.image) + '" alt="' + esc(name) + '" loading="lazy" />' : '') +
+            '<button type="button" class="item-fav" data-item-fav="' + esc(String(it.id)) + '" aria-pressed="' + (fav ? "true" : "false") + '" aria-label="' + esc(name) + (fav ? 'をお気に入りから外す' : 'をお気に入りに入れる') + '" title="お気に入り">♥︎</button>' +
+            '<div class="item-body">' +
+              '<span class="item-name">' + esc(name) + '</span>' +
+              '<span class="item-meta">' +
+                (it.rarity ? '<span class="item-badge' + rarityClass(it.rarity) + '">' + esc(it.rarity) + '</span>' : '') +
+                (it.category ? '<span class="item-badge">' + esc(it.category) + '</span>' : '') +
+              '</span>' +
+            '</div></div>';
+        }
+        function updateItemsCount() {
+          var el = document.getElementById("itemsCount");
+          if (!itemsData) { el.textContent = ""; return; }
+          el.textContent = itemsFiltered.length + "件 / 全" + itemsData.length + "件（♥ お気に入り " + itemFavCount() + "件）" +
+            (itemsFiltered.length > itemsShown ? "・" + itemsShown + "件表示中" : "");
+          document.getElementById("itemsMoreBtn").hidden = itemsShown >= itemsFiltered.length;
+        }
+        function appendItemsPage() {
+          var grid = document.getElementById("itemsGrid");
+          var next = itemsFiltered.slice(itemsShown, itemsShown + ITEMS_PAGE);
+          if (next.length) grid.insertAdjacentHTML("beforeend", next.map(itemCardHtml).join(""));
+          itemsShown += next.length;
+          updateItemsCount();
+        }
+        function renderItems() {
+          if (!itemsData) return;
+          var q = (document.getElementById("itemsSearch").value || "").trim().toLowerCase();
+          var cat = document.getElementById("itemsCategory").value;
+          var rar = document.getElementById("itemsRarity").value;
+          itemsFiltered = itemsData.filter(function (it) {
+            if (itemsFavOnly && !itemFavSet[String(it.id)]) return false;
+            if (cat && String(it.category || "") !== cat) return false;
+            if (rar && String(it.rarity || "") !== rar) return false;
+            if (q && String(it.name || "").toLowerCase().indexOf(q) === -1) return false;
+            return true;
+          });
+          document.getElementById("itemsFavOnly").setAttribute("aria-pressed", itemsFavOnly ? "true" : "false");
+          document.getElementById("itemsGrid").innerHTML = "";
+          itemsShown = 0;
+          var favEmpty = itemsFavOnly && itemFavCount() === 0;
+          document.getElementById("itemsFavEmpty").hidden = !favEmpty;
+          document.getElementById("itemsEmpty").hidden = favEmpty || itemsFiltered.length > 0;
+          appendItemsPage();
+        }
+        function fillItemFilterOptions() {
+          function fill(id, key, allLabel) {
+            var sel = document.getElementById(id);
+            var seen = {}, vals = [];
+            itemsData.forEach(function (it) {
+              var v = String(it[key] || "");
+              if (v && !seen[v]) { seen[v] = true; vals.push(v); }
+            });
+            var cur = sel.value;
+            sel.innerHTML = '<option value="">' + allLabel + '</option>' +
+              vals.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join("");
+            sel.value = seen[cur] ? cur : "";
+          }
+          fill("itemsCategory", "category", "すべてのカテゴリ");
+          fill("itemsRarity", "rarity", "すべてのレアリティ");
+        }
+        function loadItems() {
+          if (itemsData) { renderItems(); return; }
+          if (itemsLoading) return;
+          itemsLoading = true;
+          document.getElementById("itemsLoading").hidden = false;
+          document.getElementById("itemsError").hidden = true;
+          document.getElementById("itemsRetryWrap").hidden = true;
+          fetch(ITEMS_URL)
+            .then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              return res.json();
+            })
+            .then(function (data) {
+              var arr = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : []);
+              itemsData = arr.filter(function (it) { return it && (it.name || it.image); });
+              itemsLoading = false;
+              document.getElementById("itemsLoading").hidden = true;
+              fillItemFilterOptions();
+              renderItems();
+            })
+            .catch(function () {
+              itemsLoading = false;
+              document.getElementById("itemsLoading").hidden = true;
+              var err = document.getElementById("itemsError");
+              err.textContent = "アイテムデータを読み込めませんでした。通信環境を確認して、もう一度お試しください。";
+              err.hidden = false;
+              document.getElementById("itemsRetryWrap").hidden = false;
+            });
+        }
+        document.getElementById("itemsSearch").addEventListener("input", renderItems);
+        document.getElementById("itemsCategory").addEventListener("change", renderItems);
+        document.getElementById("itemsRarity").addEventListener("change", renderItems);
+        document.getElementById("itemsFavOnly").addEventListener("click", function () { itemsFavOnly = !itemsFavOnly; this.setAttribute("aria-pressed", itemsFavOnly ? "true" : "false"); renderItems(); });
+        document.getElementById("itemsMoreBtn").addEventListener("click", appendItemsPage);
+        document.getElementById("itemsRetryBtn").addEventListener("click", loadItems);
+        document.getElementById("itemsGrid").addEventListener("click", function (ev) {
+          var btn = ev.target;
+          while (btn && btn !== this && !(btn instanceof HTMLElement && btn.getAttribute("data-item-fav") !== null)) btn = btn.parentNode;
+          if (!(btn instanceof HTMLElement)) return;
+          var id = btn.getAttribute("data-item-fav");
+          if (id === null) return;
+          if (itemFavSet[id]) delete itemFavSet[id]; else itemFavSet[id] = true;
+          saveItemFavs();
+          if (itemsFavOnly) { renderItems(); return; }
+          btn.setAttribute("aria-pressed", itemFavSet[id] ? "true" : "false");
+          updateItemsCount();
+        });
+        // スクロールで追加表示（「もっと見る」ボタンでも追加できる）
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting && currentView === "items" && itemsData && itemsShown < itemsFiltered.length) appendItemsPage();
+          }, { rootMargin: "600px" }).observe(document.getElementById("itemsSentinel"));
+        }
         function setView(v, noScroll) {
-          currentView = v === "collection" ? "collection" : (v === "comments" ? "comments" : (v === "gacha" ? "gacha" : "tracker"));
+          currentView = v === "collection" ? "collection" : (v === "comments" ? "comments" : (v === "gacha" ? "gacha" : (v === "items" ? "items" : "tracker")));
           document.body.classList.toggle("view-collection", currentView === "collection");
           document.body.classList.toggle("view-comments", currentView === "comments");
           document.body.classList.toggle("view-gacha", currentView === "gacha");
+          document.body.classList.toggle("view-items", currentView === "items");
           document.getElementById("tabTracker").setAttribute("aria-pressed", currentView === "tracker" ? "true" : "false");
           document.getElementById("tabCollection").setAttribute("aria-pressed", currentView === "collection" ? "true" : "false");
           document.getElementById("tabComments").setAttribute("aria-pressed", currentView === "comments" ? "true" : "false");
           document.getElementById("tabGacha").setAttribute("aria-pressed", currentView === "gacha" ? "true" : "false");
+          document.getElementById("tabItems").setAttribute("aria-pressed", currentView === "items" ? "true" : "false");
           if (currentView === "collection") renderCollection();
           if (currentView === "comments") fetchComments();
           if (currentView === "gacha") renderGacha();
+          if (currentView === "items") loadItems();
           if (!noScroll) window.scrollTo({ top: 0, behavior: "smooth" });
         }
         document.getElementById("tabTracker").addEventListener("click", function () { setView("tracker"); });
         document.getElementById("tabCollection").addEventListener("click", function () { setView("collection"); });
         document.getElementById("tabComments").addEventListener("click", function () { setView("comments"); });
         document.getElementById("tabGacha").addEventListener("click", function () { setView("gacha"); });
+        document.getElementById("tabItems").addEventListener("click", function () { setView("items"); });
         // Menu links point at tracker sections: leave the collection view first.
         // The コメント / ガチャ履歴 links switch to their own views instead.
         document.querySelectorAll("#menuNav a").forEach(function (a) {

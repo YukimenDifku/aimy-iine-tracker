@@ -989,7 +989,7 @@
       <!-- アイテム図鑑：衣装・アイテムの一覧（データは items.json を読み込む） -->
       <section class="card" id="itemsCard" aria-label="アイテム図鑑">
         <h2>アイテム図鑑</h2>
-        <p class="items-guide">今までの衣装やアイテムを全部見られます。検索はひらがなでもOKで、排出ガチャ名や「SSR ドレス」のような複数語（スペース区切り）でも引けます。気に入ったものは ♥ をタップしてお気に入りに入れてください。各アイテムの「♥ ○件」は、みんなのお気に入り件数です。</p>
+        <p class="items-guide">今までの衣装やアイテムを全部見られます。検索はひらがなでもOKで、排出ガチャ名や「SSR ドレス」のような複数語（スペース区切り）でも引けます。気に入ったものは ♥ をタップしてお気に入りに入れてください。お気に入りは保存されるので、ページを更新しても消えません。各アイテムの「♥ ○件」は、みんなのお気に入り件数です。</p>
         <p class="items-source">データ・画像出典：Aimy Closet</p>
         <div class="item-fav-error" hidden>
           <p>みんなのお気に入り件数を読み込めませんでした。通信環境を確認して、もう一度お試しください。</p>
@@ -1450,6 +1450,17 @@
             });
           });
         }
+        /* お気に入りと本人確認トークンの控えも同じ IndexedDB に置く。
+           localStorage だけだと、ページの更新やブラウザ側の保存整理で
+           消えてしまうことがあるため、二重に保存してどちらかが残れば
+           復元できるようにする（キー名は日付と衝突しない "meta:" 付き）。 */
+        var META_ITEM_FAVS = "meta:item-favs";
+        var META_COL_FAVS = "meta:collection-favs";
+        var META_TOKEN = "meta:token";
+        function idbPutMeta(key, value) {
+          if (!idbAvailable) return;
+          idbPut(key, value).catch(function () { /* 控えが書けなくても本体は残る */ });
+        }
         // Set (or clear, with null/empty) the record images for a date: memory + IndexedDB.
         // 記録の画像とコレクションの画像は別々に保存するので、互いに混ざらない。
         function setRecImg(date, data) {
@@ -1478,6 +1489,11 @@
             var jobs = Object.keys(imgStore).map(function (d) { return idbPut(d, imgStore[d]); })
               .concat(Object.keys(colStore).map(function (d) { return idbPut("col:" + d, colStore[d]); }));
             return Promise.all(jobs);
+          }).then(function () {
+            // 全消しで一緒に消えたお気に入り・トークンの控えを書き戻す
+            saveFavs();
+            saveItemFavs();
+            if (commentTokenCache) idbPutMeta(META_TOKEN, commentTokenCache);
           }).catch(function () {});
         }
         function initImages() {
@@ -2595,6 +2611,7 @@
            既存ユーザーのデータはそのまま引き継がれる。 */
         var FAV_KEY = KEY + "-favs";
         var favSet = {};
+        var colFavsStoredLocally = false; // localStorage に保存が残っていたか
         var colFilter = "all"; // "all" | "fav"
         function imgHash(src) {
           var s = String(src);
@@ -2613,6 +2630,7 @@
         function loadFavs() {
           try {
             var raw = localStorage.getItem(FAV_KEY);
+            if (raw !== null) colFavsStoredLocally = true;
             if (!raw) return;
             var arr = JSON.parse(raw);
             if (Array.isArray(arr)) arr.forEach(function (k) { if (typeof k === "string") favSet[k] = true; });
@@ -2620,6 +2638,7 @@
         }
         function saveFavs() {
           try { localStorage.setItem(FAV_KEY, JSON.stringify(Object.keys(favSet))); } catch (e) {}
+          idbPutMeta(META_COL_FAVS, Object.keys(favSet));
         }
         function toggleFav(date, src) {
           var k = favKey(date, src);
@@ -2855,10 +2874,12 @@
         var itemsFiltered = [];
         var itemsShown = 0;
         var itemsFavOnly = false;
+        var itemFavsStoredLocally = false; // localStorage に保存が残っていたか
         var itemFavSet = (function () {
           var set = {};
           try {
             var raw = localStorage.getItem(ITEM_FAV_KEY);
+            if (raw !== null) itemFavsStoredLocally = true;
             var arr = raw ? JSON.parse(raw) : [];
             if (Array.isArray(arr)) arr.forEach(function (id) { set[String(id)] = true; });
           } catch (e) { /* storage unavailable */ }
@@ -2866,6 +2887,7 @@
         })();
         function saveItemFavs() {
           try { localStorage.setItem(ITEM_FAV_KEY, JSON.stringify(Object.keys(itemFavSet))); } catch (e) {}
+          idbPutMeta(META_ITEM_FAVS, Object.keys(itemFavSet));
         }
         function itemFavCount() { return Object.keys(itemFavSet).length; }
 
@@ -2933,6 +2955,104 @@
           document.querySelectorAll("[data-item-fav]").forEach(function (btn) {
             if (btn.getAttribute("data-item-fav") === id) btn.setAttribute("aria-pressed", pressed);
           });
+        }
+        function refreshAllItemFavButtons() {
+          document.querySelectorAll("[data-item-fav]").forEach(function (btn) {
+            btn.setAttribute("aria-pressed", itemFavSet[btn.getAttribute("data-item-fav")] ? "true" : "false");
+          });
+        }
+        /* ---------- お気に入りが消えないようにする復元 ----------
+           お気に入りは localStorage と IndexedDB の両方に保存している。
+           ページの更新などで localStorage 側が消えても、IndexedDB の控え
+           から合流して戻す。アイテムのお気に入りはサーバーにも送ってある
+           ので、手元の保存が両方消えてもトークンが残っていれば
+           サーバーから自分の分を読み戻す（fetchOwnItemFavs）。 */
+        var restoredIdbToken = null;
+        var metaRestorePromise = null;
+        function mergeRestoredItemFavs(ids, queueUpload) {
+          var added = [];
+          (ids || []).forEach(function (id) {
+            id = String(id);
+            if (!id || itemFavSet[id]) return;
+            // 送れていない「外した」が残っている分は復活させない
+            if (itemFavOutbox[id] === false || pendingItemFavDesired[id] === false) return;
+            itemFavSet[id] = true;
+            added.push(id);
+          });
+          if (!added.length) return added;
+          saveItemFavs();
+          if (queueUpload) {
+            added.forEach(function (id) {
+              if (!(id in itemFavOutbox)) itemFavOutbox[id] = true;
+            });
+            saveItemFavOutbox();
+          }
+          refreshAllItemFavButtons();
+          if (itemsData) {
+            if (itemsFavOnly) renderItems(); else updateItemsCount();
+          }
+          return added;
+        }
+        function restoreMetaFromIDB() {
+          if (metaRestorePromise) return metaRestorePromise;
+          metaRestorePromise = idbGetAll().then(function (all) {
+            if (!all) return;
+            if (typeof all[META_TOKEN] === "string" && all[META_TOKEN]) {
+              restoredIdbToken = all[META_TOKEN];
+            }
+            // localStorage 側が残っているときはそちらが正（外した分を
+            // 古い控えで復活させない）。消えていたときだけ控えから戻す。
+            var colArr = all[META_COL_FAVS];
+            if (!colFavsStoredLocally && Array.isArray(colArr)) {
+              var colAdded = false;
+              colArr.forEach(function (k) {
+                if (typeof k === "string" && !favSet[k]) { favSet[k] = true; colAdded = true; }
+              });
+              if (colAdded) { saveFavs(); renderCollection(); }
+            }
+            var itemArr = all[META_ITEM_FAVS];
+            if (!itemFavsStoredLocally && Array.isArray(itemArr)) mergeRestoredItemFavs(itemArr, true);
+            // この仕組みより前から登録していた分も、初回に控えへ移しておく
+            // （次に localStorage が消えても戻せるように）
+            if (colFavsStoredLocally) saveFavs();
+            if (itemFavsStoredLocally) saveItemFavs();
+            try {
+              var rawKey = localStorage.getItem(KEY);
+              var parsedKey = rawKey ? JSON.parse(rawKey) : null;
+              if (parsedKey && typeof parsedKey.token === "string" && parsedKey.token) {
+                idbPutMeta(META_TOKEN, parsedKey.token);
+              }
+            } catch (e) { /* トークンの控えが書けなくても通常通り動く */ }
+          }).catch(function () { /* 控えが読めなくても通常通り動く */ });
+          return metaRestorePromise;
+        }
+        /* サーバーに送ってある自分のアイテムお気に入りを読み戻して合流する。
+           読めなくても（権限や通信の問題）手元の表示はそのまま使う。 */
+        function fetchOwnItemFavs() {
+          var ids = [];
+          function page(from) {
+            var headers = tcHeaders(false);
+            headers["Range-Unit"] = "items";
+            headers["Range"] = from + "-" + (from + 999);
+            return fetch(SB_URL + ITEM_FAV_TABLE +
+              "?select=item_id&token=eq." + encodeURIComponent(getCommentToken()) +
+              "&order=item_id.asc", {
+              method: "GET",
+              headers: headers
+            }).then(function (res) {
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              return res.json();
+            }).then(function (rows) {
+              var arr = Array.isArray(rows) ? rows : [];
+              arr.forEach(function (r) {
+                if (r && r.item_id !== undefined && r.item_id !== null) ids.push(String(r.item_id));
+              });
+              return arr.length === 1000 ? page(from + 1000) : ids;
+            });
+          }
+          return page(0).then(function (ownIds) {
+            mergeRestoredItemFavs(ownIds, false);
+          }).catch(function () { /* 読み戻せなくても手元のお気に入りはそのまま */ });
         }
         /* ♥ 1件分をサーバーへ送る。すでに付いている（409）は成功として扱う */
         function writeItemFav(id, desired) {
@@ -3045,11 +3165,15 @@
           var localFavIdsAtStart = Object.keys(itemFavSet);
           var localFavAtStart = {};
           localFavIdsAtStart.forEach(function (id) { localFavAtStart[id] = true; });
-          itemFavCountsLoadPromise = syncItemFavsToServer(localFavIdsAtStart)
+          itemFavCountsLoadPromise = restoreMetaFromIDB()
+            .then(function () { return syncItemFavsToServer(localFavIdsAtStart); })
             .then(function (synced) {
               if (!synced) throw new Error("sync failed");
-              return fetchItemFavCounts();
+              // 手元の保存が消えていても、サーバーに送ってある自分の
+              // お気に入りを読み戻してから件数を数える
+              return fetchOwnItemFavs();
             })
+            .then(function () { return fetchItemFavCounts(); })
             .then(function (counts) {
               Object.keys(pendingItemFavDesired).forEach(function (id) {
                 var desired = pendingItemFavDesired[id];
@@ -3583,19 +3707,21 @@
               if (d && typeof d.token === "string" && d.token) t = d.token;
             }
           } catch (e) { /* storage unavailable */ }
-          if (!t) {
-            t = genCommentUUID();
-            try {
-              var raw2 = localStorage.getItem(KEY);
-              var obj = {};
-              if (raw2) { try { obj = JSON.parse(raw2) || {}; } catch (e2) { obj = {}; } }
-              if (obj && typeof obj === "object" && !Array.isArray(obj)) {
-                obj.token = t;
-                localStorage.setItem(KEY, JSON.stringify(obj));
-              }
-            } catch (e3) { /* storage unavailable: token lives in memory this session */ }
-          }
+          // localStorage 側が消えていたら IndexedDB の控えのトークンを
+          // 引き継ぐ（新しく作るとサーバー上のお気に入りと結び付かなくなる）
+          if (!t && restoredIdbToken) t = restoredIdbToken;
+          if (!t) t = genCommentUUID();
+          try {
+            var raw2 = localStorage.getItem(KEY);
+            var obj = {};
+            if (raw2) { try { obj = JSON.parse(raw2) || {}; } catch (e2) { obj = {}; } }
+            if (obj && typeof obj === "object" && !Array.isArray(obj) && obj.token !== t) {
+              obj.token = t;
+              localStorage.setItem(KEY, JSON.stringify(obj));
+            }
+          } catch (e3) { /* storage unavailable: token lives in memory this session */ }
           commentTokenCache = t;
+          idbPutMeta(META_TOKEN, t);
           // save() が次に記録を書き出すときも token が残るようにしておく
           try { state.token = t; } catch (e4) {}
           return t;
@@ -4743,6 +4869,7 @@
             name: state.name, goal: state.goal, goalDate: state.goalDate,
             startDate: state.startDate, onboarded: state.onboarded,
             favorites: Object.keys(favSet),
+            itemFavorites: Object.keys(itemFavSet),
             collection: collectionPayload(),
             records: state.records.map(function (r) {
               var c = { date: r.date, total: r.total };
@@ -4769,6 +4896,7 @@
         importConfirmBtn.textContent = "今の記録と置き換えて読み込む";
         importConfirmBtn.hidden = true;
         var pendingImportFavs = null; // favorites list from the import file
+        var pendingImportItemFavs = null; // item favorites list from the import file
         importConfirmBtn.addEventListener("click", function () {
           if (!pendingImport) return;
           var keepToken = state.token;
@@ -4778,10 +4906,13 @@
           imgStore = pendingImportImages || {};
           colStore = pendingImportCollection || {};
           if (pendingImportFavs) { favSet = pendingImportFavs; saveFavs(); }
+          // アイテムのお気に入りは今の分と合流させる（消さない）
+          if (pendingImportItemFavs) mergeRestoredItemFavs(pendingImportItemFavs, true);
           pendingImport = null;
           pendingImportImages = null;
           pendingImportCollection = null;
           pendingImportFavs = null;
+          pendingImportItemFavs = null;
           importConfirmBtn.hidden = true;
           stopEdit();
           syncAllImagesToDB();
@@ -4832,6 +4963,9 @@
               var importedFavs = {};
               if (Array.isArray(d.favorites)) d.favorites.forEach(function (k) { if (typeof k === "string") importedFavs[k] = true; });
               pendingImportFavs = importedFavs;
+              pendingImportItemFavs = Array.isArray(d.itemFavorites)
+                ? d.itemFavorites.filter(function (k) { return typeof k === "string" && k; })
+                : null;
               importConfirmBtn.hidden = false;
               showMsg("dataMsg", cleaned.records.length + "件の記録" + (colCount ? "とコレクションの写真" + colCount + "枚" : "") + "が入ったファイルです。読み込むと今の記録とコレクションは置き換わります。よければボタンを押してください。", true);
             } catch (e) {
@@ -4839,6 +4973,7 @@
               pendingImportImages = null;
               pendingImportCollection = null;
               pendingImportFavs = null;
+              pendingImportItemFavs = null;
               importConfirmBtn.hidden = true;
               showMsg("dataMsg", "そのファイルは読み込めませんでした。書き出したJSONファイルを選んでください。", true);
             }
@@ -4855,7 +4990,15 @@
             colStore = {};
             favSet = {};
             saveFavs();
-            if (idbAvailable) idbClear().catch(function () {});
+            if (idbAvailable) {
+              idbClear().then(function () {
+                // 画像の全消しで一緒に消えた控えを書き戻す
+                // （アイテムのお気に入りとトークンは記録消去の対象外）
+                saveFavs();
+                saveItemFavs();
+                if (commentTokenCache) idbPutMeta(META_TOKEN, commentTokenCache);
+              }).catch(function () {});
+            }
             save();
             stopEdit();
             selKey = null;
@@ -5036,6 +5179,8 @@
         /* ---------- init ---------- */
         load();
         loadFavs();
+        // localStorage 側が消えていたお気に入り・トークンを控えから戻す
+        restoreMetaFromIDB();
         bulkStartEl.max = todayStr();
         bulkStartEl.value = state.startDate || (state.records.length ? state.records[0].date : todayStr());
         renderSettings();

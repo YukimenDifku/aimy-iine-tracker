@@ -1471,7 +1471,7 @@
       <section class="card" id="itemsCard" aria-label="アイテム一覧">
         <div class="record-panel">
         <h2 class="record-title">アイテム一覧</h2>
-        <p class="items-guide">今までの衣装やアイテムを全部見られます。検索はひらがなでもOKで、排出ガチャ名や「SSR ドレス」のような複数語（スペース区切り）でも引けます。気に入ったものは ♥ をタップしてお気に入りに入れてください。お気に入りは保存されるので、ページを更新しても消えません。各アイテムの「♥ ○件」は、みんなのお気に入り件数です。</p>
+        <p class="items-guide">今までの衣装やアイテムを全部見られます。検索はひらがなでもOKで、排出ガチャ名や「SSR ドレス」のような複数語（スペース区切り）でも引けます。「クリスマス」「ハロウィン」のようなイベント名でも、サンタ衣装や魔女ケープなど関連する衣装・アイテムまで引けます。気に入ったものは ♥ をタップしてお気に入りに入れてください。お気に入りは保存されるので、ページを更新しても消えません。各アイテムの「♥ ○件」は、みんなのお気に入り件数です。</p>
         <p class="items-source">データ・画像出典：Aimy Closet</p>
         </div>
         <div class="item-fav-error" hidden>
@@ -1480,7 +1480,7 @@
         </div>
         <div class="items-controls">
           <label class="f">アイテム名・ガチャ名などで検索
-            <input type="search" id="itemsSearch" placeholder="例： どれす ／ ケモミミ ／ サンタ" autocomplete="off" />
+            <input type="search" id="itemsSearch" placeholder="例： クリスマス ／ ハロウィン ／ ケモミミ" autocomplete="off" />
           </label>
           <div class="items-selects">
             <label class="f">カテゴリ
@@ -3276,7 +3276,8 @@
            「ミミ」に寄せてあるので、「うさみみ」「ねこみみ」のような
            みみ表記も漏れずに当たる）。
            かな↔漢字の読み替えは部分置換で双方向に当てる
-           （「ぼうし」→「帽子」、「猫」→「ネコ」など）。 */
+           （「ぼうし」→「帽子」、「猫」→「ネコ」など）。
+           イベント名・季節名は SEARCH_THEMES の関連語へ広げる（下記）。 */
         var SEARCH_SYNONYMS = [
           ["ミミ", "耳"], ["ネコ", "猫"], ["ウサギ", "兎"], ["ボウシ", "帽子"],
           ["ツバサ", "翼"], ["ハネ", "羽"], ["ミズギ", "水着"], ["セイフク", "制服"],
@@ -3286,11 +3287,57 @@
           ["メガネ", "眼鏡"], ["マジヨ", "魔女"], ["オオカミ", "狼"], ["ヒツジ", "羊"],
           ["サカナ", "魚"], ["バラ", "薔薇"], ["イチゴ", "苺"]
         ];
+        /* イベント名・季節名での検索を関連語へ広げる。
+           アイテム名やガチャ名にイベント名そのものが入っていない衣装などが
+           多いため、そのままだと背景・フレーム・イベントカテゴリのものしか
+           引けない。例：「クリスマス」は背景・フレーム・イベントの5件だけだが、
+           サンタ／トナカイの衣装や「サンタさんには内緒だよ…？」の排出アイテム
+           全部まで当てる。「ハロウィン」は魔女・ゴースト・吸血姫系の衣装まで、
+           「七夕」は彦星・織姫、「夏祭り」は浴衣・りんご飴なども引ける。
+           キーも関連語も正規化して比べるので、ひらがな入力でも効く。
+           アイテム一覧（名前＋カテゴリ＋レアリティ＋ガチャ名）と
+           ガチャ履歴（ガチャ名）の両方の検索で共通に使う。 */
+        var SEARCH_THEMES = [
+          { keys: ["ハロウィン", "halloween"],
+            words: ["ハロウィン", "パンプキン", "かぼちゃ", "ゴースト", "おばけ", "魔女", "吸血", "ヴァンパイア", "コウモリ"] },
+          { keys: ["クリスマス", "xmas", "christmas", "聖夜"],
+            words: ["クリスマス", "サンタ", "トナカイ", "ホリデー", "holy night", "カラフルツリー"] },
+          { keys: ["バレンタイン", "valentine"],
+            words: ["バレンタイン", "チョコ"] },
+          { keys: ["お正月", "正月", "新年", "初詣"],
+            words: ["正月", "新年", "振袖", "巫女", "神社", "着物", "袴"] },
+          { keys: ["七夕"],
+            words: ["七夕", "彦星", "織姫"] },
+          { keys: ["夏祭り", "お祭り", "祭り", "縁日"],
+            words: ["夏祭り", "祭り", "りんご飴", "浴衣", "縁日", "射的", "花火"] },
+          { keys: ["梅雨"],
+            words: ["梅雨", "紫陽花", "あじさい", "ハイドレンジア", "五月雨"] }
+        ].map(function (theme) {
+          return {
+            keys: theme.keys.map(normSearchText),
+            words: theme.words.map(normSearchText)
+          };
+        });
         function matchesSearchTerms(normalizedText, terms) {
           return terms.every(function (term) {
             if (normalizedText.indexOf(term) !== -1) return true;
             if (term === "ケモミミ" || term === "ケモ耳") {
               return normalizedText.indexOf("ミミ") !== -1 || normalizedText.indexOf("耳") !== -1;
+            }
+            /* イベント名・季節名：関連語のどれかが入っていれば当てる。
+               「クリスマス衣装」のようにくっつけて入力されたときは、
+               イベント名以外の残り（「衣装」）も入っているものだけに絞る。 */
+            for (var t = 0; t < SEARCH_THEMES.length; t++) {
+              var theme = SEARCH_THEMES[t];
+              for (var k = 0; k < theme.keys.length; k++) {
+                var key = theme.keys[k];
+                if (!key || term.indexOf(key) === -1) continue;
+                var rest = term.split(key).join("");
+                if (rest && normalizedText.indexOf(rest) === -1) continue;
+                for (var w = 0; w < theme.words.length; w++) {
+                  if (normalizedText.indexOf(theme.words[w]) !== -1) return true;
+                }
+              }
             }
             for (var i = 0; i < SEARCH_SYNONYMS.length; i++) {
               var a = SEARCH_SYNONYMS[i][0], b = SEARCH_SYNONYMS[i][1];

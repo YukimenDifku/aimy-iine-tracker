@@ -1446,7 +1446,7 @@
         <div class="record-panel">
         <h2 class="record-title">ガチャ履歴</h2>
         <p class="gacha-guide">Aimyのガチャを、開始日時が新しい順に並べています。ガチャの名前をタップすると、バナーやレアリティ構成、排出アイテムなどの詳細が見られます。排出アイテムの「♥ ○件」はみんなのお気に入り件数で、アイテム一覧と共通です。</p>
-        <p class="gacha-source">データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは2026年12月15日確認</p>
+        <p class="gacha-source">データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは2026年12月15日・18日確認</p>
         </div>
         <div class="item-fav-error" hidden>
           <p>みんなのお気に入り件数を読み込めませんでした。通信環境を確認して、もう一度お試しください。</p>
@@ -3162,12 +3162,19 @@
         document.getElementById("colFilterFav").addEventListener("click", function () { colFilter = "fav"; renderCollection(); });
         /* ---------- ガチャ履歴 ----------
            データ出典：Aimy Closet（2026年10月12日時点）＋開催中ガチャは
-           2026年12月15日確認。ガチャ名・開催期間・アイテム件数のテキスト
-           一覧。開催中ガチャは開始日が不明なため start を null にして
-           「開催中 〜 終了日時」と表示する。
+           2026年12月15日・18日確認。ガチャ名・開催期間・アイテム件数の
+           テキスト一覧。先頭はハートブレイクシューター（2026年12月18日
+           開始、期間・22件はスクショで確認）。2026年12月15日確認分は
+           開始日が不明なため start を null にして「開催中 〜 終了日時」と
+           表示する。
+           この一覧に無いガチャが gachas.json（データファイル）にあれば、
+           読み込み時に先頭へ自動で足す（下の mergeGachaDetailsIntoList）。
+           新ガチャをデータファイルに追加するだけで履歴に出るようにする
+           ためで、一覧の固定漏れで新ガチャが出なかったことがある。
            行をタップすると gachas.json の詳細（バナー・構成・排出アイテム）
            をモーダルで表示する（下の「ガチャ詳細」参照）。 */
         var GACHA = [
+          { name: "ハートブレイクシューター", start: "2026/12/18 15:00", end: "2027/02/19 14:59", count: 22 },
           { name: "スノーフェアリー・ロマンス", start: null, end: "2027/02/15 15:00", count: 21 },
           { name: "劇薬♡ラブカルテ", start: null, end: "2027/02/12 15:00", count: 25 },
           { name: "冬空の下、迎えにきて？", start: null, end: "2027/02/08 15:00", count: 22 },
@@ -3920,10 +3927,12 @@
           }, { rootMargin: "600px" }).observe(document.getElementById("itemsSentinel"));
         }
         /* ---------- ガチャ詳細 ----------
-           gachas.json（47件：id / slug / title / banner / start / end /
+           gachas.json（id / slug / title / banner / start / end /
            description / items[{id, rarity, category, name, image}]）を
            fetch し、タイトルが一致するガチャの詳細をモーダルで表示する。
            一致しない開催中ガチャは「アイテム詳細は未登録です」と表示する。
+           読み込み時には、一覧（GACHA）に無いガチャを先頭へ自動で足す
+           ので、データファイルに新ガチャを追加するだけで履歴に出る。
            ♥お気に入りはアイテム一覧と同じ itemFavSet / ITEM_FAV_KEY を共有。 */
         var GACHAS_URL = "https://yukimendifku.github.io/aimy-iine-tracker/gachas.json";
         var gachaDetailData = null;    // 読み込み済み詳細配列（未読み込みは null）
@@ -3977,6 +3986,37 @@
         function gachaBannerFor(local) {
           var detail = findGachaDetail(local);
           return detail && detail.banner ? detail.banner : "";
+        }
+        /* gachas.json の1件を一覧の行の形にする（データファイルにだけある
+           新ガチャ用）。start / end が「常設」「終了予定なし」や未設定の
+           ときは null にして、常設・開催中の表示に任せる。 */
+        function gachaEntryFromDetail(detail) {
+          return {
+            name: detail.title,
+            start: parseDetailDate(detail.start) ? fmtDetailDate(detail.start) : null,
+            end: parseDetailDate(detail.end) ? fmtDetailDate(detail.end) : null,
+            count: Array.isArray(detail.items) && detail.items.length ? detail.items.length : null
+          };
+        }
+        /* 一覧（GACHA）に無いガチャが gachas.json にあれば、先頭へ新しい順に
+           足す。タイトルの表記ゆれ（〜／～、♡／♥など）は normGachaTitle で
+           吸収するので、既にあるガチャが二重に出ることはない。
+           これで今後はデータファイルに新ガチャを追加するだけで、
+           コードを直さなくてもガチャ履歴に出る。 */
+        function mergeGachaDetailsIntoList() {
+          if (!gachaDetailData) return;
+          var known = {};
+          GACHA.forEach(function (g) { known[normGachaTitle(g.name)] = true; });
+          var extra = gachaDetailData
+            .filter(function (d) { return d.title && !known[normGachaTitle(d.title)]; })
+            .map(gachaEntryFromDetail)
+            .sort(function (a, b) {
+              var ka = a.start || a.end || "", kb = b.start || b.end || "";
+              return kb < ka ? -1 : kb > ka ? 1 : 0;
+            });
+          if (!extra.length) return;
+          GACHA = extra.concat(GACHA);
+          if (currentView === "gacha") renderGacha();
         }
         function countByKey(items, key) {
           var order = [], counts = {};
@@ -4066,6 +4106,8 @@
             .then(function (data) {
               var arr = Array.isArray(data) ? data : (data && Array.isArray(data.gachas) ? data.gachas : []);
               gachaDetailData = arr.filter(function (g) { return g && g.title; });
+              /* データファイルにだけある新ガチャを一覧へ自動で足す */
+              mergeGachaDetailsIntoList();
               gachaDetailLoading = false;
               var callbacks = gachaDetailCallbacks;
               gachaDetailCallbacks = [];

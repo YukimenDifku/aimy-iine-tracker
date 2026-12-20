@@ -270,6 +270,290 @@
   ]
  },
  {
+  "id": "xmas2026-fukkoku",
+  "slug": "xmas2026-fukkoku",
+  "title": "【復刻！】2026年クリスマスガチャ",
+  "banner": "https://yukimendifku.github.io/aimy-iine-tracker/img/banner-xmas2026.png?v=20261217b",
+  "start": "2026/12/20 15:00",
+  "end": "2026/12/27 23:58",
+  "description": "【復刻！】2026年クリスマスガチャの限定ガチャです。",
+  "items": [
+   {
+    "id": "xmas2026-coord-white-santa",
+    "rarity": "SSR",
+    "category": "衣装",
+    "name": "プレゼントいっぱいホワイトサンタ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-white-santa.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-sexy-santa",
+    "rarity": "SSR",
+    "category": "衣装",
+    "name": "セクシーメルティサンタ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-sexy-santa.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-black-babydoll",
+    "rarity": "SSR",
+    "category": "衣装",
+    "name": "黒透けベビードール",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-black-babydoll.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-white-babydoll",
+    "rarity": "SSR",
+    "category": "衣装",
+    "name": "白透けベビードール",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-white-babydoll.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-satin-bustier",
+    "rarity": "SSR",
+    "category": "衣装",
+    "name": "サテンリボンビスチェ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-satin-bustier.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-eye-neko-odd",
+    "rarity": "SSR",
+    "category": "目",
+    "name": "落ち着き猫目オッドアイ(赤緑)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-eye-neko-odd.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-eye-pacchiri-pink",
+    "rarity": "SSR",
+    "category": "目",
+    "name": "ぱっちりつり目(ピンク)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-eye-pacchiri-pink.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-eye-easter-pink",
+    "rarity": "SSR",
+    "category": "目",
+    "name": "イースターのタレ目(ピンク)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-eye-easter-pink.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-eye-ame-mizuiro",
+    "rarity": "SSR",
+    "category": "目",
+    "name": "雨の日のしっとりアイ(水色)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-eye-ame-mizuiro.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-eye-usagi-pinkblack",
+    "rarity": "SSR",
+    "category": "目",
+    "name": "寂しがり屋うさぎのおめめ(ピンク黒)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-eye-usagi-pinkblack.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-layer-gold",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "レイヤーロングツイン(金)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-layer-gold.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-layer-pink",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "レイヤーロングツイン(ピンク)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-layer-pink.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-guruguru-pink",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "ぐるぐる縦巻きロング(ピンク)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-guruguru-pink.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-odango-cha",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "おだんごおろしロング(茶メッシュ)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-odango-cha.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-odango-koicha",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "おだんごおろしロング(深茶メッシュ)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-odango-koicha.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-guruguru-cha",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "ぐるぐる縦巻きロング(茶)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-guruguru-cha.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-present-white",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "プレゼントリボンツインテ(白)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-present-white.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hair-present-cha",
+    "rarity": "SSR",
+    "category": "髪型",
+    "name": "プレゼントリボンツインテ(茶)",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hair-present-cha.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-ribbon-white-lace",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "ホワイトレースリボン",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-ribbon-white-lace.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-ribbon-bordeaux",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "ボルドーサテンリボン",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-ribbon-bordeaux.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hat-narikiri-santa",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "なりきりサンタ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hat-narikiri-santa.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-ribbon-black-lace",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "ブラックレースリボン",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-ribbon-black-lace.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hat-melty-santa",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "メルティサンタ帽",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hat-melty-santa.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-hat-black-santa",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "ブラックサンタ帽",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-hat-black-santa.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-ribbon-mellow-check",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "メロウチェックリボン",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-ribbon-mellow-check.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-kachusha-tonakai",
+    "rarity": "SR",
+    "category": "ヘアアクセ",
+    "name": "トナカイカチューシャ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-kachusha-tonakai.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-short-black-santa",
+    "rarity": "SR",
+    "category": "衣装",
+    "name": "ショート丈ブラックサンタ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-short-black-santa.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-tonakai",
+    "rarity": "SR",
+    "category": "衣装",
+    "name": "トナカイ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-tonakai.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-tonakai-onepiece",
+    "rarity": "SR",
+    "category": "衣装",
+    "name": "トナカイのワンピース",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-tonakai-onepiece.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-coord-santa-halftop",
+    "rarity": "SR",
+    "category": "衣装",
+    "name": "サンタさんハーフトップ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-coord-santa-halftop.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-pierce-cookieman",
+    "rarity": "SR",
+    "category": "ピアス",
+    "name": "クッキーマンのイヤリング",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-pierce-cookieman.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-pierce-presentbox",
+    "rarity": "SR",
+    "category": "ピアス",
+    "name": "プレゼントボックスイヤリング",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-pierce-presentbox.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-pierce-wreath",
+    "rarity": "SR",
+    "category": "ピアス",
+    "name": "クリスマスリースのイヤリング",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-pierce-wreath.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-pierce-yuki-gold",
+    "rarity": "SR",
+    "category": "ピアス",
+    "name": "雪の結晶のゴールドイヤリング",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-pierce-yuki-gold.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-pierce-yuki",
+    "rarity": "SR",
+    "category": "ピアス",
+    "name": "雪の結晶のイヤリング",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-pierce-yuki.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-pierce-heart",
+    "rarity": "SR",
+    "category": "ピアス",
+    "name": "大きなハートピアス",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-pierce-heart.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-make-deco-ribbon",
+    "rarity": "SR",
+    "category": "メイク",
+    "name": "聖なるデコリボンシール",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-make-deco-ribbon.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-make-shirohige",
+    "rarity": "SR",
+    "category": "メイク",
+    "name": "白ひげ",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-make-shirohige.png?v=20261217b"
+   },
+   {
+    "id": "xmas2026-make-heart-tattoo",
+    "rarity": "SR",
+    "category": "メイク",
+    "name": "聖なるハートのタトゥーシール",
+    "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/xmas2026-make-heart-tattoo.png?v=20261217b"
+   }
+  ]
+ },
+ {
   "id": "heartbreak-shooter",
   "slug": "heartbreak-shooter",
   "title": "ハートブレイクシューター",

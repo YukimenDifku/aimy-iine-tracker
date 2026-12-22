@@ -1,5 +1,197 @@
 [
  {
+  "id": "sokubaku-coord-red-ribbon",
+  "rarity": "SSR",
+  "category": "衣装",
+  "name": "ごほうびレッドリボンコーデ",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-coord-red-ribbon.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-coord-wrapping-ribbon",
+  "rarity": "SSR",
+  "category": "衣装",
+  "name": "ひみつのラッピングリボン衣装",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-coord-wrapping-ribbon.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-eye-rouge-red",
+  "rarity": "SSR",
+  "category": "目",
+  "name": "秘密を抱くルージュの瞳(赤)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-eye-rouge-red.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-eye-naisho-black",
+  "rarity": "SSR",
+  "category": "目",
+  "name": "内緒話のとろける瞳(黒)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-eye-naisho-black.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-eye-naisho-gold",
+  "rarity": "SSR",
+  "category": "目",
+  "name": "内緒話のとろける瞳(金)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-eye-naisho-gold.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-hair-ribbon-mitsuami",
+  "rarity": "SSR",
+  "category": "髪型",
+  "name": "りぼんいっぱい三つ編み(薄茶)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-hair-ribbon-mitsuami.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-hair-side-odango-cha",
+  "rarity": "SSR",
+  "category": "髪型",
+  "name": "おっとりサイドおだんご(薄茶)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-hair-side-odango-cha.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-hair-side-odango-cream",
+  "rarity": "SSR",
+  "category": "髪型",
+  "name": "おっとりサイドおだんご(クリーム)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-hair-side-odango-cream.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-hair-curl-black",
+  "rarity": "SSR",
+  "category": "髪型",
+  "name": "こなれカールロング(黒)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-hair-curl-black.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-hair-curl-crimson",
+  "rarity": "SSR",
+  "category": "髪型",
+  "name": "こなれカールロング(深紅)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-hair-curl-crimson.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-ribbon-pearl-red",
+  "rarity": "SR",
+  "category": "ヘアアクセ",
+  "name": "パールレッドヘアリボン",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-ribbon-pearl-red.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-ribbon-rouge-black",
+  "rarity": "SR",
+  "category": "ヘアアクセ",
+  "name": "ルージュストーン黒リボン",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-ribbon-rouge-black.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-hat-mini-santa",
+  "rarity": "SR",
+  "category": "ヘアアクセ",
+  "name": "クリスマスミニサンタ帽",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-hat-mini-santa.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-coord-pink-ribbon",
+  "rarity": "SR",
+  "category": "衣装",
+  "name": "ピンクリボン包みワンピース",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-coord-pink-ribbon.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-pierce-ruby-chain",
+  "rarity": "SR",
+  "category": "ピアス",
+  "name": "星冠ルビーチェーンピアス",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-pierce-ruby-chain.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-pierce-ribbon-chain",
+  "rarity": "SR",
+  "category": "ピアス",
+  "name": "きらめきチェーンリボンピアス",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-pierce-ribbon-chain.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-eye-fuse-green",
+  "rarity": "SR",
+  "category": "目",
+  "name": "伏せ目(緑)",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-eye-fuse-green.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-make-pokapoka-cheek",
+  "rarity": "SR",
+  "category": "メイク",
+  "name": "ぽかぽか赤らみチーク",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-make-pokapoka-cheek.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-make-kyun-cheek",
+  "rarity": "SR",
+  "category": "メイク",
+  "name": "きゅん照れチーク",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-make-kyun-cheek.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-frame-nigasanaide",
+  "rarity": "SR",
+  "category": "チェキフレーム",
+  "name": "逃がさないで、愛してね♡",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-frame-nigasanaide.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-frame-izon100",
+  "rarity": "SR",
+  "category": "チェキフレーム",
+  "name": "依存度100%♡",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-frame-izon100.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-frame-aisaresugi",
+  "rarity": "SR",
+  "category": "チェキフレーム",
+  "name": "愛されすぎ注意報♡",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-frame-aisaresugi.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-bg-royal-suite",
+  "rarity": "SR",
+  "category": "背景",
+  "name": "聖夜のロイヤルスイート",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-bg-royal-suite.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
+  "id": "sokubaku-bg-christmas-hall",
+  "rarity": "SR",
+  "category": "背景",
+  "name": "星降るクリスマスホール",
+  "image": "https://yukimendifku.github.io/aimy-iine-tracker/img/sokubaku-bg-christmas-hall.png?v=20261217b",
+  "gacha": "ほどけない愛の束縛…♡"
+ },
+ {
   "id": "xmas2026-coord-white-santa",
   "rarity": "SSR",
   "category": "衣装",
